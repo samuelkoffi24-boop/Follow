@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Follow</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align:center; padding:20px; background:#f2f2f2; }
+  input { font-size:20px; padding:12px; width:85%; border-radius:10px; border:1px solid #999; }
+  button { font-size:19px; font-weight:bold; padding:15px; width:90%; margin-top:12px; border:none; border-radius:12px; }
+  #vocal { background:blue; color:white; }
+  #rejoindre { background:green; color:white; }
+  #quitter { background:red; color:white; display:none; }
+  .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
+  .moi { background:#c8f7c5; border:3px solid green; font-weight:bold; }
+  #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:28px; font-weight:bold; }
+  #itineraire { background:#fff3cd; margin:15px auto; padding:15px; width:85%; border-radius:10px; font-size:18px; display:none; }
+  #signature { margin-top:40px; color:#666; font-size:15px; }
+</style>
+</head>
+<body>
+<svg width="180" height="140" viewBox="0 0 180 140">
+  <polygon points="10,35 75,35 75,22 105,48 75,74 75,61 10,61" fill="red"/>
+  <path d="M15,120 L95,120 Q125,120 125,90 L125,35" fill="none" stroke="green" stroke-width="7"/>
+  <polygon points="110,40 140,40 125,12" fill="green"/>
+  <polygon points="135,135 152,135 152,105 162,105 143,82 125,105 135,105" fill="#f2c200"/>
+</svg>
+<h1>Follow</h1>
+<p>Avant de démarrer, écris ou dis où tu vas :</p>
+<input id="destination" placeholder="Exemple : Cocody attoban">
+<button id="vocal" onclick="parler()">🎤 DIRE MA DESTINATION</button>
+<button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
+<div id="feu"></div>
+<div id="itineraire"></div>
+<div id="train"></div>
+<button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
+<p id="signature">Follow, créé par Inconnu</p>
+<script>
+var minuteurs = [];
+function parler() {
+  var R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!R) { alert("Le vocal marchera dans l'app publiée, écris pour tester"); return; }
+  var rec = new R();
+  rec.lang = "fr-FR";
+  rec.onresult = function(e) {
+    document.getElementById('destination').value = e.results[0][0].transcript;
+  };
+  rec.onerror = function() { alert("Je n'ai pas entendu, réessaie ou écris"); };
+  rec.start();
+}
+function mettreFeu(couleur, texte) {
+  var feu = document.getElementById('feu');
+  feu.style.display = "block";
+  feu.style.background = couleur;
+  feu.innerHTML = texte;
+}
+function rejoindre() {
+  var dest = document.getElementById('destination').value;
+  if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
+  var wagons = [
+    "Wagon 1 - Voiture devant (chef du train)",
+    "Wagon 2 - Voiture",
+    "Wagon 3 - Voiture",
+    "Wagon 4 - TOI, direction " + dest,
+    "Wagon 5 - Voiture",
+    "Wagon 6 - Voiture",
+    "Wagon 7 - Voiture"
+  ];
+  var html = "<h2>Tu es dans le train</h2>";
+  html += "<p>Train de 7 / 12 voitures. Suivez la voiture devant vous.</p>";
+  for (var i = 0; i < wagons.length; i++) {
+    var classe = (i == 3) ? "wagon moi" : "wagon";
+    html += '<div class="' + classe + '">🚗 ' + wagons[i] + '</div>';
+  }
+  document.getElementById('train').innerHTML = html;
+  var iti = document.getElementById('itineraire');
+  iti.style.display = "block";
+  iti.innerHTML = "🛣️ <b>Ton chemin :</b> départ → " + dest;
+  document.getElementById('rejoindre').style.display = "none";
+  document.getElementById('vocal').style.display = "none";
+  document.getElementById('quitter').style.display = "block";
+  mettreFeu("green", "🟢 AVANCE");
+  minuteurs.push(setTimeout(function() {
+    mettreFeu("orange", "🟠 RALENTIS");
+    iti.innerHTML = "⚠️ Embouteillage devant, ralentissez en train vers " + dest + ".";
+  }, 8000));
+  minuteurs.push(setTimeout(function() {
+    mettreFeu("red", "🔴 STOP");
+    iti.innerHTML = "🛑 Un autre train passe. Attendez, votre tour vient juste après.";
+  }, 13000));
+  minuteurs.push(setTimeout(function() {
+    mettreFeu("green", "🟢 AVANCE");
+    iti.innerHTML = "✅ À votre tour, le train passe en entier vers " + dest + ". Les autres trains sont à l'arrêt.";
+  }, 19000));
+}
+function quitter() {
+  for (var i = 0; i < minuteurs.length; i++) { clearTimeout(minuteurs[i]); }
+  minuteurs = [];
+  document.getElementById('train').innerHTML = "<h2>Tu as quitté le train</h2><p>Les autres continuent sans toi.</p>";
+  document.getElementById('itineraire').style.display = "none";
+  document.getElementById('feu').style.display = "none";
+  document.getElementById('quitter').style.display = "none";
+  document.getElementById('rejoindre').style.display = "block";
+  document.getElementById('vocal').style.display = "block";
+}
+</script>
+</body>
+</html>
