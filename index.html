@@ -33,6 +33,7 @@
 <p>Avant de démarrer, écris ou dis où tu vas :</p>
 <input id="destination" placeholder="Exemple : Cocody attoban">
 <button id="vocal" onclick="parler()">🎤 DIRE MA DESTINATION</button>
+<p id="aide" style="font-weight:bold"></p>
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
 <div id="feu"></div>
 <div id="itineraire"></div>
@@ -49,6 +50,13 @@ function parler() {
   var R = window.SpeechRecognition || window.webkitSpeechRecognition;
   var champ = document.getElementById('destination');
   var bouton = document.getElementById('vocal');
+  var pomme = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (pomme) {
+    champ.value = "";
+    champ.focus();
+    document.getElementById('aide').textContent = "👉 Touche le 🎤 du clavier, puis parle.";
+    return;
+  }
   if (!R) { alert("Le micro ne marche pas ici. Touche le champ puis le micro du clavier."); return; }
   if (micro) { arreterMicro(); return; }
   var rec = new R();
@@ -97,6 +105,7 @@ function mettreFeu(couleur, texte) {
 }
 function rejoindre() {
   arreterMicro();
+  document.getElementById('aide').textContent = "";
   var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim();
   if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
   var wagons = [
