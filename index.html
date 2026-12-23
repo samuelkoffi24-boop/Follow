@@ -16,6 +16,7 @@
   #rejoindre { background:green; color:white; }
   #quitter { background:red; color:white; display:none; }
   select { font-size:20px; padding:12px; width:90%; border-radius:10px; margin-top:12px; }
+  #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:26px; font-weight:bold; }
   .suivre { font-size:24px; font-weight:bold; border:3px solid #222; text-align:center; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
   .moi { background:#c8f7c5; border:3px solid green; font-weight:bold; }
@@ -39,10 +40,11 @@
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
 <p style="font-size:14px;color:#555">Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom.</p>
 <div id="itineraire"></div>
+<div id="feu"></div>
 <div id="train"></div>
 <button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
 <p><b>Règle : un vrai feu ou un policier passe toujours avant Follow. Quand il n'y en a pas, les feux de Follow aident à passer dans l'embouteillage.</b></p>
-<p><b>Version d'essai : les feux ne sont pas encore actifs.</b></p>
+<p><b>Version d'essai : les feux sont en test. Regarde toujours la route avant d'avancer.</b></p>
 <p id="signature">Follow, créé par Inconnu</p>
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
@@ -122,6 +124,7 @@ var suivi = null;
 var ecran = null;
 var erreurGps = "";
 var changeJusqua = 0;
+var traces = {};
 
 function demarrerFirebase() {
   if (base) { return true; }
@@ -182,7 +185,7 @@ function surPosition(p) {
   if (p.coords.accuracy > 50) { pos = null; erreurGps = "GPS pas assez précis. Mets-toi à ciel ouvert."; afficher(); return; }
   pos = { lat: p.coords.latitude, lng: p.coords.longitude };
   if (!repere) { repere = pos; }
-  else if (distance(repere, pos) >= 10) { cap = Math.round(direction(repere, pos)) % 360; repere = pos; }
+  else if (distance(repere, pos) >= Math.max(12, p.coords.accuracy)) { cap = Math.round(direction(repere, pos)) % 360; repere = pos; }
   if (Date.now() - dernierEnvoi >= 2000) { envoyer(); }
   afficher();
 }
@@ -221,7 +224,56 @@ function surConnexion(snap) {
   afficher();
 }
 function surEcart(snap) { ecart = snap.val() || 0; }
-function surVoitures(snap) { voitures = snap.val() || {}; afficher(); }
+function surVoitures(snap) { voitures = snap.val() || {}; noterTraces(); afficher(); }
+function noterTraces() {
+  Object.keys(traces).forEach(function(id) { if (!voitures[id]) { delete traces[id]; } });
+  Object.keys(voitures).forEach(function(id) {
+    var v = voitures[id];
+    if (!v || typeof v.lat != "number" || typeof v.lng != "number" || typeof v.at != "number") { delete traces[id]; return; }
+    var t = traces[id] || (traces[id] = []);
+    if (!t.length || v.at > t[t.length - 1].at) { t.push({ at: v.at, lat: v.lat, lng: v.lng }); }
+    while (t.length > 1 && v.at - t[1].at >= 20000) { t.shift(); }
+  });
+}
+// Lente : moins de 40 m parcourus sur les 20 dernieres secondes au moins
+function lente(id) {
+  var t = traces[id];
+  if (!t || t.length < 2) { return false; }
+  var a = t[0], b = t[t.length - 1];
+  return b.at - a.at >= 20000 && b.at - a.at <= 45000 && distance(a, b) < 40;
+}
+// Tous les telephones partent des memes donnees pour trouver le meme resultat
+function etatFeu() {
+  var maintenant = Date.now() + ecart;
+  var lentes = Object.keys(voitures).filter(function(id) {
+    var v = voitures[id];
+    return v && typeof v.cap == "number" && maintenant - v.at < FRAIS && lente(id);
+  });
+  if (lentes.indexOf(moi) < 0) { return null; }
+  var groupe = [moi];
+  for (var i = 0; i < groupe.length; i++) {
+    lentes.forEach(function(id) {
+      if (groupe.indexOf(id) < 0 && distance(voitures[groupe[i]], voitures[id]) <= 60) { groupe.push(id); }
+    });
+  }
+  function file(id) { return Math.floor(((voitures[id].cap + 45) % 360) / 90); }
+  var files = [];
+  groupe.forEach(function(id) { if (files.indexOf(file(id)) < 0) { files.push(file(id)); } });
+  var croisement = files.some(function(f) { return f % 2 == 0; }) && files.some(function(f) { return f % 2 == 1; });
+  if (groupe.length < 3 || !croisement) { return null; }
+  files.sort();
+  var tour = files[Math.floor(maintenant / 20000) % files.length];
+  var reste = 20000 - (maintenant % 20000);
+  if (reste <= 5000) { return { couleur: "#e07b00", texte: "🟠 Changement de file : arrête-toi si tu peux le faire sans danger" }; }
+  if (file(moi) == tour) { return { couleur: "green", texte: "🟢 Tour de ta file : avance doucement si la voie est libre" }; }
+  return { couleur: "#c00000", texte: "🔴 Attends : laisse passer l'autre file" };
+}
+function montrerFeu() {
+  var feu = document.getElementById('feu');
+  var e = (maVoiture && connecte && pos && !erreurGps) ? etatFeu() : null;
+  feu.style.display = e ? "block" : "none";
+  if (e) { feu.style.background = e.couleur; feu.textContent = e.texte; }
+}
 function carte(texte, classe) {
   var d = document.createElement('div');
   d.className = classe;
@@ -229,6 +281,7 @@ function carte(texte, classe) {
   return d;
 }
 function afficher() {
+  montrerFeu();
   if (!maVoiture) { return; }
   var zone = document.getElementById('train');
   if (!connecte) { message("Connexion en cours..."); return; }
@@ -259,7 +312,7 @@ function rejoindre() {
   if (!navigator.geolocation) { alert("Ce téléphone ne donne pas la position GPS"); return; }
   if (!demarrerFirebase()) { message("La connexion a échoué. Vérifie internet, ferme l'app et rouvre-la."); return; }
   maDest = dest; maCouleur = couleur;
-  pos = null; repere = null; cap = null; suivi = null; changeJusqua = 0; erreurGps = ""; dernierEnvoi = 0;
+  pos = null; repere = null; cap = null; suivi = null; changeJusqua = 0; erreurGps = ""; dernierEnvoi = 0; traces = {};
   var s = ++session;
   var iti = document.getElementById('itineraire');
   iti.style.display = "block";
@@ -281,7 +334,7 @@ function rejoindre() {
     battement = setInterval(function() {
       if (Date.now() - dernierEnvoi >= 9000) { envoyer(); }
       afficher();
-    }, 5000);
+    }, 1000);
   }).catch(function() { if (s == session) { erreur(); } });
 }
 function quitter() {
@@ -297,6 +350,7 @@ function quitter() {
     maVoiture.remove().catch(function() {});
   }
   maVoiture = null; connecte = false; voitures = {};
+  traces = {}; montrerFeu();
   message("Tu as quitté le train. À bientôt.");
   document.getElementById('itineraire').style.display = "none";
   document.getElementById('quitter').style.display = "none";
