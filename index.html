@@ -44,16 +44,50 @@
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
 <script>
 var minuteurs = [];
+var micro = null;
 function parler() {
   var R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!R) { alert("Le vocal marchera dans l'app publiée, écris pour tester"); return; }
+  var champ = document.getElementById('destination');
+  var bouton = document.getElementById('vocal');
+  if (!R) { alert("Le micro ne marche pas ici. Touche le champ puis le micro du clavier."); return; }
+  if (micro) { arreterMicro(); return; }
   var rec = new R();
+  var silence, limite;
   rec.lang = "fr-FR";
-  rec.onresult = function(e) {
-    document.getElementById('destination').value = e.results[0][0].transcript;
+  rec.interimResults = true;
+  rec.continuous = false;
+  function fin() {
+    clearTimeout(silence); clearTimeout(limite);
+    if (micro !== rec) { return; }
+    micro = null;
+    bouton.textContent = "🎤 DIRE MA DESTINATION";
+  }
+  rec.finir = function() {
+    fin();
+    rec.onresult = null;
+    try { rec.abort(); } catch (e) {}
   };
-  rec.onerror = function() { alert("Je n'ai pas entendu, réessaie ou écris"); };
-  rec.start();
+  rec.onresult = function(e) {
+    var texte = "";
+    for (var i = 0; i < e.results.length; i++) { texte += e.results[i][0].transcript; }
+    champ.value = texte.trim();
+    clearTimeout(silence);
+    if (e.results[e.results.length - 1].isFinal) { rec.finir(); }
+    else { silence = setTimeout(rec.finir, 2000); }
+  };
+  rec.onerror = function(e) {
+    fin();
+    if (e.error != "aborted") { alert("Je n'ai pas entendu. Réessaie, ou utilise le micro du clavier."); }
+  };
+  rec.onend = fin;
+  micro = rec;
+  champ.value = "";
+  bouton.textContent = "🔴 J'ÉCOUTE... (touche pour arrêter)";
+  limite = setTimeout(rec.finir, 10000);
+  try { rec.start(); } catch (e) { rec.finir(); }
+}
+function arreterMicro() {
+  if (micro) { micro.finir(); }
 }
 function mettreFeu(couleur, texte) {
   var feu = document.getElementById('feu');
@@ -62,6 +96,7 @@ function mettreFeu(couleur, texte) {
   feu.innerHTML = texte;
 }
 function rejoindre() {
+  arreterMicro();
   var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim();
   if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
   var wagons = [
@@ -86,7 +121,6 @@ function rejoindre() {
   document.getElementById('rejoindre').style.display = "none";
   document.getElementById('vocal').style.display = "none";
   document.getElementById('quitter').style.display = "block";
-  mettreFeu("green", "🟢 AVANCE");
   minuteurs.push(setTimeout(function() {
     mettreFeu("orange", "🟠 RALENTIS");
     iti.innerHTML = "⚠️ Embouteillage devant, ralentissez en train vers " + dest + ".";
@@ -99,6 +133,10 @@ function rejoindre() {
     mettreFeu("green", "🟢 AVANCE");
     iti.innerHTML = "✅ À votre tour, le train passe en entier vers " + dest + ". Les autres trains sont à l'arrêt.";
   }, 19000));
+  minuteurs.push(setTimeout(function() {
+    document.getElementById('feu').style.display = "none";
+    iti.innerHTML = "🛣️ <b>Ton chemin :</b> départ → " + dest;
+  }, 27000));
 }
 function quitter() {
   for (var i = 0; i < minuteurs.length; i++) { clearTimeout(minuteurs[i]); }
