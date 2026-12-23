@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Follow</title>
@@ -34,6 +37,7 @@
 <div id="itineraire"></div>
 <div id="train"></div>
 <button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
+<p><b>Démo : trafic simulé. Ne conduis pas en suivant ces feux.</b></p>
 <p id="signature">Follow, créé par Inconnu</p>
 <script>
 var minuteurs = [];
@@ -55,7 +59,7 @@ function mettreFeu(couleur, texte) {
   feu.innerHTML = texte;
 }
 function rejoindre() {
-  var dest = document.getElementById('destination').value;
+  var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim();
   if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
   var wagons = [
     "Wagon 1 - Voiture devant (chef du train)",
