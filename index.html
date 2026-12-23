@@ -17,6 +17,7 @@
   #quitter { background:red; color:white; display:none; }
   select { font-size:20px; padding:12px; width:90%; border-radius:10px; margin-top:12px; }
   #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:26px; font-weight:bold; }
+  #partager { background:#222; color:white; margin-top:25px; }
   .suivre { font-size:24px; font-weight:bold; border:3px solid #222; text-align:center; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
   .moi { background:#c8f7c5; border:3px solid green; font-weight:bold; }
@@ -45,6 +46,8 @@
 <button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
 <p><b>Règle : un vrai feu ou un policier passe toujours avant Follow. Quand il n'y en a pas, les feux de Follow aident à passer dans l'embouteillage.</b></p>
 <p><b>Version d'essai : les feux sont en test. Regarde toujours la route avant d'avancer.</b></p>
+<button id="partager" onclick="partager()">📤 PARTAGER FOLLOW</button>
+<p id="infoPartage" style="font-weight:bold;word-break:break-all"></p>
 <p id="signature">Follow, créé par Inconnu</p>
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
@@ -99,6 +102,18 @@ function parler() {
   bouton.textContent = "🔴 J'ÉCOUTE... (touche pour arrêter)";
   limite = setTimeout(rec.finir, 10000);
   try { rec.start(); } catch (e) { rec.finir(); }
+}
+var LIEN = "https://samuelkoffi24-boop.github.io/Follow/";
+function partager() {
+  var info = document.getElementById('infoPartage');
+  function montrer() { info.textContent = "Envoie ce lien : " + LIEN; }
+  function copier() {
+    if (!navigator.clipboard) { montrer(); return; }
+    navigator.clipboard.writeText(LIEN).then(function() { info.textContent = "✅ Lien copié. Colle-le dans ton message."; }, montrer);
+  }
+  if (navigator.share) {
+    navigator.share({ title: "Follow", text: "Rejoins-moi sur Follow", url: LIEN }).catch(function(e) { if (e.name != "AbortError") { copier(); } });
+  } else { copier(); }
 }
 function arreterMicro() {
   if (micro) { micro.finir(); }
