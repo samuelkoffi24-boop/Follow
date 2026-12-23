@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app; connect-src 'self' https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebasedatabase.app; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,6 @@
   #quitter { background:red; color:white; display:none; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
   .moi { background:#c8f7c5; border:3px solid green; font-weight:bold; }
-  #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:28px; font-weight:bold; }
   #itineraire { background:#fff3cd; margin:15px auto; padding:15px; width:85%; border-radius:10px; font-size:18px; display:none; }
   #signature { margin-top:40px; color:#666; font-size:15px; }
 </style>
@@ -31,11 +30,11 @@
 </svg>
 <h1>Follow</h1>
 <p>Avant de démarrer, écris ou dis où tu vas :</p>
-<input id="destination" placeholder="Exemple : Cocody attoban">
+<input id="destination" maxlength="60" placeholder="Exemple : Cocody attoban">
 <button id="vocal" onclick="parler()">🎤 DIRE MA DESTINATION</button>
 <p id="aide" style="font-weight:bold"></p>
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
-<div id="feu"></div>
+<p style="font-size:14px;color:#555">Les autres utilisateurs verront ta destination, pas ton nom.</p>
 <div id="itineraire"></div>
 <div id="train"></div>
 <button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
@@ -43,8 +42,10 @@
 <p><b>Version d'essai : les feux ne sont pas encore actifs.</b></p>
 <p id="signature">Follow, créé par Inconnu</p>
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
 <script>
-var minuteurs = [];
 var micro = null;
 function parler() {
   var R = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -97,31 +98,120 @@ function parler() {
 function arreterMicro() {
   if (micro) { micro.finir(); }
 }
-function mettreFeu(couleur, texte) {
-  var feu = document.getElementById('feu');
-  feu.style.display = "block";
-  feu.style.background = couleur;
-  feu.innerHTML = texte;
+var base = null;
+var maVoiture = null;
+var moi = null;
+var maDest = "";
+var voitures = {};
+var ecart = 0;
+var battement = null;
+var connecte = false;
+var session = 0;
+var FRAIS = 90000;
+
+function demarrerFirebase() {
+  if (base) { return true; }
+  if (!window.firebase || !firebase.auth || !firebase.database) { return false; }
+  firebase.initializeApp({
+    apiKey: "AIzaSyDNkUork3SnTx3SrpiHnhIDjGeA8-h9g3Y",
+    authDomain: "follow-392fa.firebaseapp.com",
+    databaseURL: "https://follow-392fa-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "follow-392fa",
+    appId: "1:1081756831173:web:8a56c6fe22d369456c0fac"
+  });
+  base = firebase.database();
+  return true;
+}
+function message(texte) {
+  document.getElementById('train').textContent = texte;
+}
+function erreur() {
+  quitter();
+  message("La connexion a échoué. Vérifie internet et réessaie.");
+}
+function publier() {
+  if (!maVoiture || !connecte) { return; }
+  var v = maVoiture, s = session;
+  v.onDisconnect().remove().then(function() {
+    if (s != session) { return; }
+    return v.set({ dest: maDest, at: firebase.database.ServerValue.TIMESTAMP });
+  }).catch(function() { if (s == session) { erreur(); } });
+}
+function surConnexion(snap) {
+  connecte = snap.val() === true;
+  if (connecte) { publier(); }
+  afficher();
+}
+function surEcart(snap) { ecart = snap.val() || 0; }
+function surVoitures(snap) { voitures = snap.val() || {}; afficher(); }
+function carte(texte, classe) {
+  var d = document.createElement('div');
+  d.className = classe;
+  d.textContent = texte;
+  return d;
+}
+function afficher() {
+  if (!maVoiture) { return; }
+  var zone = document.getElementById('train');
+  if (!connecte) { message("Connexion en cours..."); return; }
+  var maintenant = Date.now() + ecart;
+  var autres = Object.keys(voitures).filter(function(id) {
+    var v = voitures[id];
+    return id != moi && v && typeof v.dest == "string" && maintenant - v.at < FRAIS;
+  });
+  zone.textContent = "";
+  zone.appendChild(carte("🚗 TOI, direction " + maDest, "wagon moi"));
+  if (autres.length == 0) {
+    zone.appendChild(carte("Aucune autre voiture pour l'instant.", "wagon"));
+    return;
+  }
+  autres.forEach(function(id) {
+    var d = voitures[id].dest;
+    var meme = d.trim().toLowerCase() == maDest.toLowerCase();
+    zone.appendChild(carte("🚗 Direction " + d + (meme ? " — comme toi ✅" : ""), "wagon"));
+  });
 }
 function rejoindre() {
   arreterMicro();
   document.getElementById('aide').textContent = "";
-  var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim();
+  var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim().slice(0, 60);
   if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
-  document.getElementById('train').innerHTML = '<h2>Ta destination est notée</h2><div class="wagon moi">🚗 TOI, direction ' + dest + '</div><p>La liaison avec les autres téléphones n\'est pas encore activée.</p>';
+  if (!demarrerFirebase()) { message("La connexion a échoué. Vérifie internet, ferme l'app et rouvre-la."); return; }
+  maDest = dest;
+  var s = ++session;
   var iti = document.getElementById('itineraire');
   iti.style.display = "block";
-  iti.innerHTML = "🛣️ <b>Ton chemin :</b> départ → " + dest;
+  iti.textContent = "🛣️ Ton chemin : départ → " + dest;
   document.getElementById('rejoindre').style.display = "none";
   document.getElementById('vocal').style.display = "none";
   document.getElementById('quitter').style.display = "block";
+  message("Connexion en cours...");
+  firebase.auth().signInAnonymously().then(function(r) {
+    if (s != session) { return; }
+    moi = r.user.uid;
+    maVoiture = base.ref('cars/' + moi);
+    base.ref('.info/serverTimeOffset').on('value', surEcart);
+    base.ref('.info/connected').on('value', surConnexion);
+    base.ref('cars').on('value', surVoitures, function() { if (s == session) { erreur(); } });
+    battement = setInterval(function() {
+      if (connecte) { maVoiture.update({ at: firebase.database.ServerValue.TIMESTAMP }).catch(function() {}); }
+      afficher();
+    }, 30000);
+  }).catch(function() { if (s == session) { erreur(); } });
 }
 function quitter() {
-  for (var i = 0; i < minuteurs.length; i++) { clearTimeout(minuteurs[i]); }
-  minuteurs = [];
-  document.getElementById('train').innerHTML = "<h2>Tu as quitté le train</h2><p>À bientôt.</p>";
+  session++;
+  clearInterval(battement);
+  if (maVoiture) {
+    base.ref('.info/serverTimeOffset').off('value', surEcart);
+    base.ref('.info/connected').off('value', surConnexion);
+    base.ref('cars').off('value', surVoitures);
+    maVoiture.onDisconnect().cancel();
+    maVoiture.remove().catch(function() {});
+  }
+  maVoiture = null; connecte = false; voitures = {};
+  message("Tu as quitté le train. À bientôt.");
   document.getElementById('itineraire').style.display = "none";
-  document.getElementById('feu').style.display = "none";
   document.getElementById('quitter').style.display = "none";
   document.getElementById('rejoindre').style.display = "block";
   document.getElementById('vocal').style.display = "block";
