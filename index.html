@@ -15,6 +15,8 @@
   #vocal { background:blue; color:white; }
   #rejoindre { background:green; color:white; }
   #quitter { background:red; color:white; display:none; }
+  select { font-size:20px; padding:12px; width:90%; border-radius:10px; margin-top:12px; }
+  .suivre { font-size:24px; font-weight:bold; border:3px solid #222; text-align:center; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
   .moi { background:#c8f7c5; border:3px solid green; font-weight:bold; }
   #itineraire { background:#fff3cd; margin:15px auto; padding:15px; width:85%; border-radius:10px; font-size:18px; display:none; }
@@ -33,8 +35,9 @@
 <input id="destination" maxlength="60" placeholder="Exemple : Cocody attoban">
 <button id="vocal" onclick="parler()">🎤 DIRE MA DESTINATION</button>
 <p id="aide" style="font-weight:bold"></p>
+<select id="couleur"><option value="">Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
-<p style="font-size:14px;color:#555">Les autres utilisateurs verront ta destination, pas ton nom.</p>
+<p style="font-size:14px;color:#555">Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom.</p>
 <div id="itineraire"></div>
 <div id="train"></div>
 <button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
@@ -107,7 +110,18 @@ var ecart = 0;
 var battement = null;
 var connecte = false;
 var session = 0;
-var FRAIS = 90000;
+var FRAIS = 45000;
+var COULEURS = ["rouge","bleue","noire","blanche","grise","jaune","verte","orange","marron"];
+var maCouleur = "";
+var suiviGps = null;
+var pos = null;
+var repere = null;
+var cap = null;
+var dernierEnvoi = 0;
+var suivi = null;
+var ecran = null;
+var erreurGps = "";
+var changeJusqua = 0;
 
 function demarrerFirebase() {
   if (base) { return true; }
@@ -129,14 +143,78 @@ function erreur() {
   quitter();
   message("La connexion a échoué. Vérifie internet et réessaie.");
 }
+function fiche() {
+  var f = { dest: maDest, color: maCouleur, at: firebase.database.ServerValue.TIMESTAMP };
+  if (pos) { f.lat = pos.lat; f.lng = pos.lng; }
+  if (cap !== null) { f.cap = cap; }
+  return f;
+}
+function envoyer() {
+  if (!maVoiture || !connecte) { return; }
+  var s = session;
+  dernierEnvoi = Date.now();
+  maVoiture.set(fiche()).catch(function() { if (s == session) { erreur(); } });
+}
 function publier() {
   if (!maVoiture || !connecte) { return; }
-  var v = maVoiture, s = session;
-  v.onDisconnect().remove().then(function() {
-    if (s != session) { return; }
-    return v.set({ dest: maDest, at: firebase.database.ServerValue.TIMESTAMP });
+  var s = session;
+  maVoiture.onDisconnect().remove().then(function() {
+    if (s == session) { envoyer(); }
   }).catch(function() { if (s == session) { erreur(); } });
 }
+function rad(x) { return x * Math.PI / 180; }
+function distance(a, b) {
+  var x = rad(b.lng - a.lng) * Math.cos(rad((a.lat + b.lat) / 2));
+  var y = rad(b.lat - a.lat);
+  return Math.sqrt(x * x + y * y) * 6371000;
+}
+function direction(a, b) {
+  var x = (b.lng - a.lng) * Math.cos(rad((a.lat + b.lat) / 2));
+  var y = b.lat - a.lat;
+  return (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
+}
+function angle(a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+function simple(t) {
+  return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s-]+/g, " ").trim();
+}
+function surPosition(p) {
+  erreurGps = "";
+  if (p.coords.accuracy > 50) { pos = null; erreurGps = "GPS pas assez précis. Mets-toi à ciel ouvert."; afficher(); return; }
+  pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+  if (!repere) { repere = pos; }
+  else if (distance(repere, pos) >= 10) { cap = Math.round(direction(repere, pos)) % 360; repere = pos; }
+  if (Date.now() - dernierEnvoi >= 2000) { envoyer(); }
+  afficher();
+}
+function surErreurGps(e) {
+  erreurGps = e.code == 1 ? "Autorise la localisation pour Follow dans les réglages du téléphone." : "Position GPS introuvable pour l'instant.";
+  afficher();
+}
+function voitureDevant() {
+  var maintenant = Date.now() + ecart;
+  var meilleure = null;
+  Object.keys(voitures).forEach(function(id) {
+    var v = voitures[id];
+    if (id == moi || !v || maintenant - v.at >= FRAIS) { return; }
+    if (typeof v.lat != "number" || typeof v.lng != "number" || typeof v.cap != "number") { return; }
+    if (simple(v.dest) != simple(maDest) || COULEURS.indexOf(v.color) < 0) { return; }
+    var d = distance(pos, v);
+    if (d < 5 || d > 150) { return; }
+    if (angle(direction(pos, v), cap) > 60 || angle(v.cap, cap) > 45) { return; }
+    if (!meilleure || d < meilleure.d) { meilleure = { id: id, d: d, color: v.color }; }
+  });
+  return meilleure;
+}
+function empecherVeille() {
+  if (!navigator.wakeLock) { return; }
+  var s = session;
+  navigator.wakeLock.request("screen").then(function(v) {
+    if (s == session && maVoiture) { ecran = v; } else { v.release(); }
+  }).catch(function() {});
+}
+document.addEventListener("visibilitychange", function() {
+  if (document.visibilityState == "visible" && maVoiture) { empecherVeille(); }
+});
 function surConnexion(snap) {
   connecte = snap.val() === true;
   if (connecte) { publier(); }
@@ -154,36 +232,40 @@ function afficher() {
   if (!maVoiture) { return; }
   var zone = document.getElementById('train');
   if (!connecte) { message("Connexion en cours..."); return; }
-  var maintenant = Date.now() + ecart;
-  var autres = Object.keys(voitures).filter(function(id) {
-    var v = voitures[id];
-    return id != moi && v && typeof v.dest == "string" && maintenant - v.at < FRAIS;
-  });
+  if (erreurGps) { message(erreurGps); return; }
+  if (!pos) { message("Recherche de ta position GPS..."); return; }
+  if (cap === null) { message("Avance un peu pour que Follow trouve ta direction."); return; }
+  var v = voitureDevant();
   zone.textContent = "";
-  zone.appendChild(carte("🚗 TOI, direction " + maDest, "wagon moi"));
-  if (autres.length == 0) {
-    zone.appendChild(carte("Aucune autre voiture pour l'instant.", "wagon"));
+  if (!v) {
+    zone.appendChild(carte("Aucune voiture à suivre devant toi pour l'instant.", "wagon"));
     return;
   }
-  autres.forEach(function(id) {
-    var d = voitures[id].dest;
-    var meme = d.trim().toLowerCase() == maDest.toLowerCase();
-    zone.appendChild(carte("🚗 Direction " + d + (meme ? " — comme toi ✅" : ""), "wagon"));
-  });
+  if (suivi !== null && suivi != v.id) { changeJusqua = Date.now() + 6000; }
+  suivi = v.id;
+  if (Date.now() < changeJusqua) { zone.appendChild(carte("🔄 Change de voiture", "wagon")); }
+  var c = carte("🚗 Suis la voiture " + v.color.toUpperCase(), "wagon suivre");
+  zone.appendChild(c);
+  zone.appendChild(carte("Elle est devant toi, à environ " + Math.max(10, Math.round(v.d / 10) * 10) + " m.", "wagon"));
 }
 function rejoindre() {
   arreterMicro();
   document.getElementById('aide').textContent = "";
   var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim().slice(0, 60);
   if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
+  var couleur = document.getElementById('couleur').value;
+  if (couleur == "") { alert("Choisis la couleur de ta voiture"); return; }
+  if (!navigator.geolocation) { alert("Ce téléphone ne donne pas la position GPS"); return; }
   if (!demarrerFirebase()) { message("La connexion a échoué. Vérifie internet, ferme l'app et rouvre-la."); return; }
-  maDest = dest;
+  maDest = dest; maCouleur = couleur;
+  pos = null; repere = null; cap = null; suivi = null; changeJusqua = 0; erreurGps = ""; dernierEnvoi = 0;
   var s = ++session;
   var iti = document.getElementById('itineraire');
   iti.style.display = "block";
   iti.textContent = "🛣️ Ton chemin : départ → " + dest;
   document.getElementById('rejoindre').style.display = "none";
   document.getElementById('vocal').style.display = "none";
+  document.getElementById('couleur').style.display = "none";
   document.getElementById('quitter').style.display = "block";
   message("Connexion en cours...");
   firebase.auth().signInAnonymously().then(function(r) {
@@ -193,15 +275,19 @@ function rejoindre() {
     base.ref('.info/serverTimeOffset').on('value', surEcart);
     base.ref('.info/connected').on('value', surConnexion);
     base.ref('cars').on('value', surVoitures, function() { if (s == session) { erreur(); } });
+    suiviGps = navigator.geolocation.watchPosition(surPosition, surErreurGps, { enableHighAccuracy: true, maximumAge: 1000 });
+    empecherVeille();
     battement = setInterval(function() {
-      if (connecte) { maVoiture.update({ at: firebase.database.ServerValue.TIMESTAMP }).catch(function() {}); }
+      if (Date.now() - dernierEnvoi >= 9000) { envoyer(); }
       afficher();
-    }, 30000);
+    }, 5000);
   }).catch(function() { if (s == session) { erreur(); } });
 }
 function quitter() {
   session++;
   clearInterval(battement);
+  if (suiviGps !== null) { navigator.geolocation.clearWatch(suiviGps); suiviGps = null; }
+  if (ecran) { ecran.release().catch(function() {}); ecran = null; }
   if (maVoiture) {
     base.ref('.info/serverTimeOffset').off('value', surEcart);
     base.ref('.info/connected').off('value', surConnexion);
@@ -215,6 +301,7 @@ function quitter() {
   document.getElementById('quitter').style.display = "none";
   document.getElementById('rejoindre').style.display = "block";
   document.getElementById('vocal').style.display = "block";
+  document.getElementById('couleur').style.display = "";
 }
 </script>
 </body>
