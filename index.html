@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,6 +40,7 @@
 <button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
 <p><b>Démo : trafic simulé. Ne conduis pas en suivant ces feux.</b></p>
 <p id="signature">Follow, créé par Inconnu</p>
+<p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
 <script>
 var minuteurs = [];
 function parler() {
