@@ -40,7 +40,7 @@
 <div id="train"></div>
 <button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
 <p><b>Règle : un vrai feu ou un policier passe toujours avant Follow. Quand il n'y en a pas, les feux de Follow aident à passer dans l'embouteillage.</b></p>
-<p><b>Pour l'instant, c'est une démo : les feux sont simulés, ne les suis pas en conduisant.</b></p>
+<p><b>Version d'essai : les feux ne sont pas encore actifs.</b></p>
 <p id="signature">Follow, créé par Inconnu</p>
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
 <script>
@@ -108,49 +108,18 @@ function rejoindre() {
   document.getElementById('aide').textContent = "";
   var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim();
   if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
-  var wagons = [
-    "Wagon 1 - Voiture devant (chef du train)",
-    "Wagon 2 - Voiture",
-    "Wagon 3 - Voiture",
-    "Wagon 4 - TOI, direction " + dest,
-    "Wagon 5 - Voiture",
-    "Wagon 6 - Voiture",
-    "Wagon 7 - Voiture"
-  ];
-  var html = "<h2>Tu es dans le train</h2>";
-  html += "<p>Train de 7 / 12 voitures. Suivez la voiture devant vous.</p>";
-  for (var i = 0; i < wagons.length; i++) {
-    var classe = (i == 3) ? "wagon moi" : "wagon";
-    html += '<div class="' + classe + '">🚗 ' + wagons[i] + '</div>';
-  }
-  document.getElementById('train').innerHTML = html;
+  document.getElementById('train').innerHTML = '<h2>Ta destination est notée</h2><div class="wagon moi">🚗 TOI, direction ' + dest + '</div><p>La liaison avec les autres téléphones n\'est pas encore activée.</p>';
   var iti = document.getElementById('itineraire');
   iti.style.display = "block";
   iti.innerHTML = "🛣️ <b>Ton chemin :</b> départ → " + dest;
   document.getElementById('rejoindre').style.display = "none";
   document.getElementById('vocal').style.display = "none";
   document.getElementById('quitter').style.display = "block";
-  minuteurs.push(setTimeout(function() {
-    mettreFeu("orange", "🟠 RALENTIS");
-    iti.innerHTML = "⚠️ Embouteillage devant, ralentissez en train vers " + dest + ".";
-  }, 8000));
-  minuteurs.push(setTimeout(function() {
-    mettreFeu("red", "🔴 STOP");
-    iti.innerHTML = "🛑 Un autre train passe. Attendez, votre tour vient juste après.";
-  }, 13000));
-  minuteurs.push(setTimeout(function() {
-    mettreFeu("green", "🟢 AVANCE");
-    iti.innerHTML = "✅ À votre tour, le train passe en entier vers " + dest + ". Les autres trains sont à l'arrêt.";
-  }, 19000));
-  minuteurs.push(setTimeout(function() {
-    document.getElementById('feu').style.display = "none";
-    iti.innerHTML = "🛣️ <b>Ton chemin :</b> départ → " + dest;
-  }, 27000));
 }
 function quitter() {
   for (var i = 0; i < minuteurs.length; i++) { clearTimeout(minuteurs[i]); }
   minuteurs = [];
-  document.getElementById('train').innerHTML = "<h2>Tu as quitté le train</h2><p>Les autres continuent sans toi.</p>";
+  document.getElementById('train').innerHTML = "<h2>Tu as quitté le train</h2><p>À bientôt.</p>";
   document.getElementById('itineraire').style.display = "none";
   document.getElementById('feu').style.display = "none";
   document.getElementById('quitter').style.display = "none";
