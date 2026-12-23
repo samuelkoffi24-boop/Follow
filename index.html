@@ -197,11 +197,11 @@ function voitureDevant() {
     var v = voitures[id];
     if (id == moi || !v || maintenant - v.at >= FRAIS) { return; }
     if (typeof v.lat != "number" || typeof v.lng != "number" || typeof v.cap != "number") { return; }
-    if (simple(v.dest) != simple(maDest) || COULEURS.indexOf(v.color) < 0) { return; }
+    if (typeof v.dest != "string" || COULEURS.indexOf(v.color) < 0) { return; }
     var d = distance(pos, v);
     if (d < 5 || d > 150) { return; }
     if (angle(direction(pos, v), cap) > 60 || angle(v.cap, cap) > 45) { return; }
-    if (!meilleure || d < meilleure.d) { meilleure = { id: id, d: d, color: v.color }; }
+    if (!meilleure || d < meilleure.d) { meilleure = { id: id, d: d, color: v.color, meme: simple(v.dest) == simple(maDest) }; }
   });
   return meilleure;
 }
@@ -247,6 +247,7 @@ function afficher() {
   var c = carte("🚗 Suis la voiture " + v.color.toUpperCase(), "wagon suivre");
   zone.appendChild(c);
   zone.appendChild(carte("Elle est devant toi, à environ " + Math.max(10, Math.round(v.d / 10) * 10) + " m.", "wagon"));
+  zone.appendChild(carte(v.meme ? "Elle va aussi à " + maDest + " ✅" : "Sa destination est différente : vérifie ta route aux carrefours.", "wagon"));
 }
 function rejoindre() {
   arreterMicro();
