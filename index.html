@@ -18,7 +18,6 @@
   #quitter { background:red; color:white; display:none; }
   select { font-size:20px; padding:12px; width:90%; border-radius:10px; margin-top:12px; }
   #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:26px; font-weight:bold; }
-  #carte { background:#1a73e8; color:white; }
   #plan { display:none; height:300px; width:95%; margin:12px auto; border-radius:12px; z-index:0; }
   .cible { text-align:center; animation:clignote 1.6s steps(1) infinite; }
   .cible .fleche { font-size:30px; line-height:30px; }
@@ -30,6 +29,13 @@
   #autre, #quitter { margin-left:auto; margin-right:auto; }
   #savoir { margin:25px auto 0; width:90%; font-size:15px; }
   #savoir summary { font-size:18px; font-weight:bold; padding:10px; }
+  body.route { padding:8px; }
+  body.route > *:not(#feu):not(#plan):not(#train):not(#autre):not(#quitter):not(#regle):not(script) { display:none !important; }
+  body.route #plan { width:100%; height:56vh; height:56dvh; margin:0 auto 8px; }
+  body.route #feu { margin:0 auto 8px; padding:10px; font-size:20px; }
+  body.route .wagon { width:92%; margin:4px auto; padding:8px; text-align:center; }
+  body.route #autre, body.route #quitter { margin-top:8px; padding:13px; }
+  body.route #regle { font-size:13px; }
   #partager { background:#222; color:white; margin-top:25px; }
   .suivre { font-size:24px; font-weight:bold; border:3px solid #222; text-align:center; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
@@ -51,14 +57,13 @@
 <select id="couleur"><option value="">Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
 <p style="font-size:14px;color:#555">📍 Ta position est partagée pendant le train.</p>
-<button id="carte" onclick="voirCarte()">🗺️ VOIR MON TRAJET DANS GOOGLE MAPS</button>
 <div id="itineraire"></div>
 <div id="feu"></div>
-<div id="train"></div>
 <div id="plan"></div>
-<button id="autre" onclick="autreVoiture()">↪️ JE NE PRENDS PAS SA ROUTE : AUTRE VOITURE</button>
-<button id="quitter" onclick="quitter()">✅ C'EST BON : QUITTER FOLLOW</button>
-<p><b>Un vrai feu ou un policier passe toujours en premier. S'il n'y en a pas, utilise les feux de Follow, et avance seulement si la voie est libre.</b></p>
+<div id="train"></div>
+<button id="autre" onclick="autreVoiture()">🔄 CHANGER DE TRAIN</button>
+<button id="quitter" onclick="quitter()">✅ QUITTER L'APPLICATION</button>
+<p id="regle"><b>Un vrai feu ou un policier passe toujours en premier. S'il n'y en a pas, utilise les feux de Follow, et avance seulement si la voie est libre.</b></p>
 <button id="partager" onclick="partager()">📤 PARTAGER FOLLOW</button>
 <p id="infoPartage" style="font-weight:bold;word-break:break-all"></p>
 <details id="savoir">
@@ -277,15 +282,16 @@ function point(couleur, nom, cote) {
 }
 function montrerPlan(v) {
   var zone = document.getElementById('plan');
-  if (!window.L || !maVoiture || !pos) { zone.style.display = "none"; return; }
+  if (!window.L || !document.body.classList.contains("route")) { zone.style.display = "none"; return; }
   zone.style.display = "block";
-  var ici = [pos.lat, pos.lng];
+  var ici = pos ? [pos.lat, pos.lng] : null;
   if (!plan) {
-    plan = L.map(zone, { dragging: false, scrollWheelZoom: false }).setView(ici, 18);
+    plan = L.map(zone, { dragging: false, scrollWheelZoom: false }).setView(ici || [5.36, -4.0], ici ? 18 : 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(plan);
-    marqueMoi = point("#1a73e8", "Toi", "bottom").setLatLng(ici).addTo(plan);
   }
   plan.invalidateSize();
+  if (!ici) { return; }
+  if (!marqueMoi) { marqueMoi = point("#1a73e8", "Toi", "bottom").setLatLng(ici).addTo(plan); plan.setView(ici, 18, { animate: false }); }
   marqueMoi.setLatLng(ici);
   plan.panTo(ici, { animate: false });
   var autre = v && voitures[v.id];
@@ -329,15 +335,8 @@ function afficher() {
   suivi = v.id;
   bouton.style.display = "block";
   if (Date.now() < changeJusqua) { zone.appendChild(carte("🔄 Change de voiture", "wagon")); }
-  var c = carte("🚗 Suis la voiture " + v.color.toUpperCase(), "wagon suivre");
-  zone.appendChild(c);
-  zone.appendChild(carte("Regarde la flèche qui clignote sur la carte. Elle est devant toi, à environ " + Math.max(10, Math.round(v.d / 10) * 10) + " m.", "wagon"));
-  zone.appendChild(carte(v.meme ? "Elle va aussi à " + maDest + " ✅" : "Sa destination est différente : vérifie ta route aux carrefours.", "wagon"));
-}
-function voirCarte() {
-  var d = document.getElementById("destination").value.trim();
-  if (!d) { alert("Écris d'abord ta destination."); return; }
-  window.open("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(d), "_blank", "noopener");
+  zone.appendChild(carte("🚗 Suis la voiture " + v.color.toUpperCase() + " · " + Math.max(10, Math.round(v.d / 10) * 10) + " m", "wagon suivre"));
+  zone.appendChild(carte(v.meme ? "Elle va aussi à " + maDest + " ✅" : "Sa destination est différente. S'il prend une autre route, change de train.", "wagon"));
 }
 
 function rejoindre() {
@@ -356,6 +355,8 @@ function rejoindre() {
   document.getElementById('rejoindre').style.display = "none";
   document.getElementById('couleur').style.display = "none";
   document.getElementById('quitter').style.display = "block";
+  document.body.classList.add('route'); scrollTo(0, 0);
+  montrerPlan(null);
   message("Connexion en cours...");
   firebase.auth().signInAnonymously().then(function(r) {
     if (s != session) { return; }
@@ -373,6 +374,7 @@ function rejoindre() {
   }).catch(function() { if (s == session) { erreur(); } });
 }
 function quitter() {
+  document.body.classList.remove('route');
   session++;
   clearInterval(battement);
   if (suiviGps !== null) { navigator.geolocation.clearWatch(suiviGps); suiviGps = null; }
