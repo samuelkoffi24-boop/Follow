@@ -25,6 +25,8 @@
   .cible.moyen { animation-duration:1s; }
   .cible.proche { animation-duration:0.5s; }
   @keyframes clignote { 50% { opacity:0.15; } }
+  .wagon.cherche { animation:appel 1s steps(1) infinite; }
+  @keyframes appel { 50% { opacity:0.3; } }
   #autre { background:#e07b00; color:white; display:none; }
   #autre, #quitter { margin-left:auto; margin-right:auto; }
   #savoir { margin:25px auto 0; width:90%; font-size:15px; }
@@ -334,6 +336,7 @@ function montrerPlan(v) {
   // Si la voiture est loin, on dezoome pour qu'elle reste visible
   plan.fitBounds([ici, la, [2 * pos.lat - autre.lat, 2 * pos.lng - autre.lng]], { padding: [30, 50], maxZoom: 18, animate: false });
 }
+var trouvee = null;
 function afficher() {
   montrerFeu();
   var bouton = document.getElementById('autre');
@@ -355,7 +358,11 @@ function afficher() {
   suivi = v.id;
   bouton.style.display = "block";
   if (Date.now() < changeJusqua) { zone.appendChild(carte("🔄 Change de voiture", "wagon")); }
-  zone.appendChild(carte("🚗 Suis la voiture " + v.color.toUpperCase() + " · " + Math.max(10, Math.round(v.d / 10) * 10) + " m", "wagon suivre"));
+  // clignote tant que la voiture n'est pas rejointe ; marge 30/60 m à cause du GPS
+  trouvee = (v.d <= 30 || (trouvee === v.id && v.d <= 60)) ? v.id : null;
+  zone.appendChild(carte(trouvee
+    ? "✅ Tu suis la voiture " + v.color.toUpperCase()
+    : "👀 Suis la voiture " + v.color.toUpperCase() + " · " + Math.round(v.d / 10) * 10 + " m", "wagon suivre" + (trouvee ? "" : " cherche")));
   zone.appendChild(carte(v.meme ? "Elle va aussi à " + maDest + " ✅" : "Sa destination est différente. S'il prend une autre route, change de train.", "wagon"));
 }
 
