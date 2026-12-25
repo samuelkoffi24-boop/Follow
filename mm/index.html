@@ -53,12 +53,12 @@ const P=[
 {id:"poulet",n:"Poulet entier",e:"🍗",f:5,px:3500,u:"p",w:1.5,lim:1,i:"Entier : on ne le coupe pas."}];
 const FAM={1:"Secs et industriels",2:"Séchés et fumés",3:"Durables frais",4:"Frais fragiles",5:"Viande, poisson frais"};
 const COMM={Cocody:1.15,Plateau:1.1,Marcory:1.05,Yopougon:1,Abobo:.93};
-const NIV={commune:"Commune",ville:"Ville",pays:"Pays",hors:"Hors du pays"};
+const NIV={commune:"Commune",ville:"Ville",pays:"Pays"};
 const DEF={coffre:{N:500,F:1000},plus:500,remise:150,
 photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,lim:10,frais:25,mois:27},2:{sup:30,lim:5,frais:25,mois:27},3:{sup:30,lim:5,frais:20,mois:2},4:{sup:35,lim:3,frais:20,mois:1},5:{sup:35,lim:3,frais:20,mois:24}},hausse:{}};
 const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),cart:[],cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg)}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
 const save=()=>{try{localStorage.setItem("mm_v1",JSON.stringify(S))}catch(e){}};
 const DAY=864e5,now=()=>Date.now()+S.days*DAY;
 const addM=(t,m)=>{const d=new Date(t),j=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(j,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
@@ -73,12 +73,12 @@ const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().t
 const coef=com=>{const k=Object.keys(COMM).find(k=>norm(k)===norm(com));return k?COMM[k]:1};
 const base=p=>S.cfg.px[p.id]||p.px;
 function prix(p,niv,com=S.commune){const ex=niv==="commune"&&(S.cfg.loc[norm(com)]||{})[p.id];
- const v=(ex||base(p)*coef(com))*{commune:1,ville:1.05,pays:1.1,hors:1.6}[niv];return Math.round(v*(1+(S.cfg.hausse[p.id]||0)/100)/5)*5}
+ const v=(ex||base(p)*coef(com))*{commune:1,ville:1.05,pays:1.1}[niv];return Math.round(v*(1+(S.cfg.hausse[p.id]||0)/100)/5)*5}
 const VILLES=["Abobo","Adjamé","Anyama","Attécoubé","Bingerville","Cocody","Koumassi","Marcory","Plateau","Port-Bouët","Songon","Treichville","Yopougon","Abengourou","Aboisso","Adzopé","Agboville","Bondoukou","Bouaflé","Bouaké","Bouna","Boundiali","Dabou","Daloa","Danané","Dimbokro","Divo","Duékoué","Ferkessédougou","Gagnoa","Grand-Bassam","Guiglo","Issia","Katiola","Korhogo","Man","Odienné","Oumé","San-Pédro","Sassandra","Séguéla","Sinfra","Soubré","Tiassalé","Touba","Toumodi","Yamoussoukro"];
 const lim=p=>S.cfg.lim[p.id]??p.lim,poids=(p,q)=>q*(p.w||1),Q=(p,n)=>p.u?n+(n>1?" pièces":" pièce"):K(n),un=p=>p.u?"pièce":"kg";
 const places=p=>p.u?[1,10,30].map(n=>n+(n>1?" pièces : ":" pièce : ")+pts(n*p.w)).join(" · "):"jusqu'à 1 kg : 1 · plus de 1 kg : 2 · plus de 5 kg : 4 · plus de 15 kg : 8";
 const photo=p=>`<div class="photo">${S.cfg.photo[p.id]?`<img src="${esc(S.cfg.photo[p.id])}" alt="${esc(p.n)}">`:`${p.e}<small>Photo à ajouter</small>`}</div>`;
-const zone=(niv,com)=>({commune:"seulement à "+esc(com||"ta commune"),ville:"partout dans ta ville",pays:"partout dans le pays",hors:"hors du pays"})[niv];
+const zone=(niv,com)=>({commune:"seulement à "+esc(com||"ta commune"),ville:"partout dans ta ville",pays:"partout dans le pays"})[niv];
 const used=t=>S.items.filter(i=>type(prod(i.pid))===t).reduce((a,i)=>a+pts(poids(prod(i.pid),i.kg)),0);
 const cap=t=>16+8*(S.cof[t]?S.cof[t].plus:0);
 const late=t=>S.cof[t]&&now()>S.cof[t].fin;
