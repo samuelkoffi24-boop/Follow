@@ -222,5 +222,26 @@ const c=e.target.dataset.c,n=e.target.dataset.n,tx=e.target.dataset.t;
   if(v>=min&&v<=1e6)o[last]=last==="mois"?Math.round(v):v;else toast("Nombre non accepté.");save();e.target.value=o[last]??0}});
 go(location.hash.slice(1));
 </script>
+<script>
+(function(){
+var debout=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+if(debout||window.top!==window)return;
+var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua),invite=null;
+var b=document.createElement("button");b.id="installer";b.type="button";b.textContent="📲 Installer l'application";
+b.style.cssText="display:none;width:auto;margin:6px auto 10px;padding:7px 16px;font-size:15px;font-weight:600;border:2px solid #5b2bbf;border-radius:999px;background:#fff;color:#5b2bbf;box-shadow:none;cursor:pointer";
+function voir(){b.style.display="block"}
+document.querySelector("header#logo").insertAdjacentElement("afterend",b);
+if(ios||android)voir();
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();invite=e;voir()});
+addEventListener("appinstalled",function(){b.remove()});
+b.onclick=function(){
+ if(invite){invite.prompt();invite=null;return}
+ var d=document.createElement("dialog");
+ d.style.cssText="border:0;border-radius:16px;padding:20px;max-width:320px;background:#fff;color:#111;font:18px/1.5 system-ui,sans-serif;text-align:left";
+ d.innerHTML=(ios?"<b>Sur iPhone ou iPad</b><ol><li>Touche <b>Partager</b> ⬆️ (parfois derrière ⋯)</li><li>Touche <b>Sur l'écran d'accueil</b></li><li>Touche <b>Ajouter</b></li></ol><small>Tu ne le vois pas ? Ouvre d'abord le lien dans Safari.</small>":"<b>Sur Android</b><ol><li>Ouvre le lien dans <b>Chrome</b></li><li>Touche le menu <b>⋮</b></li><li>Touche <b>Ajouter à l'écran d'accueil</b></li></ol>")+'<form method="dialog"><button style="display:block;width:100%;margin:14px 0 0;padding:10px;border:0;border-radius:10px;background:#5b2bbf;color:#fff;font:inherit">Compris</button></form>';
+ d.onclose=function(){d.remove()};document.body.appendChild(d);d.showModal();
+};
+})();
+</script>
 </body>
 </html>
