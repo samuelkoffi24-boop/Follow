@@ -14,7 +14,6 @@
   body { font-family: Arial, sans-serif; text-align:center; padding:20px; background:#f2f2f2; }
   input { font-size:20px; padding:12px; width:85%; border-radius:10px; border:1px solid #999; }
   button { font-size:19px; font-weight:bold; padding:15px; width:90%; margin-top:12px; border:none; border-radius:12px; }
-  #vocal { background:blue; color:white; }
   #rejoindre { background:green; color:white; }
   #quitter { background:red; color:white; display:none; }
   select { font-size:20px; padding:12px; width:90%; border-radius:10px; margin-top:12px; }
@@ -23,6 +22,8 @@
   #plan { display:none; height:300px; width:95%; margin:12px auto; border-radius:12px; z-index:0; }
   #autre { background:#e07b00; color:white; display:none; }
   #autre, #quitter { margin-left:auto; margin-right:auto; }
+  #savoir { margin:25px auto 0; width:90%; font-size:15px; }
+  #savoir summary { font-size:18px; font-weight:bold; padding:10px; }
   #partager { background:#222; color:white; margin-top:25px; }
   .suivre { font-size:24px; font-weight:bold; border:3px solid #222; text-align:center; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
@@ -39,80 +40,35 @@
   <polygon points="135,135 152,135 152,105 162,105 143,82 125,105 135,105" fill="#f2c200"/>
 </svg>
 <h1>Follow</h1>
-<p>Avant de démarrer, écris ou dis où tu vas :</p>
+<p>Où vas-tu ?</p>
 <input id="destination" maxlength="60" placeholder="Exemple : Cocody attoban">
-<button id="vocal" onclick="parler()">🎤 DIRE MA DESTINATION</button>
-<p id="aide" style="font-weight:bold"></p>
 <select id="couleur"><option value="">Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
-<p style="font-size:14px;color:#555">Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom. La carte vient d'OpenStreetMap.</p>
+<p style="font-size:14px;color:#555">📍 Ta position est partagée pendant le train.</p>
 <button id="carte" onclick="voirCarte()">🗺️ VOIR MON TRAJET DANS GOOGLE MAPS</button>
-<p style="font-size:13px">Regarde la carte à l'arrêt. La route et la signalisation passent avant Follow.</p>
 <div id="itineraire"></div>
 <div id="feu"></div>
 <div id="train"></div>
 <div id="plan"></div>
 <button id="autre" onclick="autreVoiture()">↪️ JE NE PRENDS PAS SA ROUTE : AUTRE VOITURE</button>
 <button id="quitter" onclick="quitter()">✅ C'EST BON : QUITTER FOLLOW</button>
-<p><b>Règle : un vrai feu ou un policier passe toujours avant Follow. Quand il n'y en a pas, les feux de Follow aident à passer dans l'embouteillage.</b></p>
-<p><b>Version d'essai : les feux sont en test. Regarde toujours la route avant d'avancer.</b></p>
+<p><b>Un vrai feu ou un policier passe toujours avant Follow.</b></p>
 <button id="partager" onclick="partager()">📤 PARTAGER FOLLOW</button>
 <p id="infoPartage" style="font-weight:bold;word-break:break-all"></p>
-<p id="signature">Follow, créé par Inconnu</p>
+<details id="savoir">
+<summary>ℹ️ En savoir plus</summary>
+<p><b>Version d'essai :</b> les feux sont en test. Regarde toujours la route avant d'avancer. Utilise le téléphone à l'arrêt, ou demande à un passager.</p>
+<p>Quand il n'y a ni vrai feu ni policier, les feux de Follow aident à passer dans l'embouteillage.</p>
+<p>Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom. La carte vient d'OpenStreetMap.</p>
+<p>Pour parler au lieu d'écrire, touche le 🎤 de ton clavier.</p>
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
+</details>
+<p id="signature">Follow, créé par Inconnu</p>
+
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
 <script>
-var micro = null;
-function parler() {
-  var R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var champ = document.getElementById('destination');
-  var bouton = document.getElementById('vocal');
-  var pomme = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  if (pomme) {
-    champ.value = "";
-    champ.focus();
-    document.getElementById('aide').textContent = "👉 Touche le 🎤 du clavier, puis parle.";
-    return;
-  }
-  if (!R) { alert("Le micro ne marche pas ici. Touche le champ puis le micro du clavier."); return; }
-  if (micro) { arreterMicro(); return; }
-  var rec = new R();
-  var silence, limite;
-  rec.lang = "fr-FR";
-  rec.interimResults = true;
-  rec.continuous = false;
-  function fin() {
-    clearTimeout(silence); clearTimeout(limite);
-    if (micro !== rec) { return; }
-    micro = null;
-    bouton.textContent = "🎤 DIRE MA DESTINATION";
-  }
-  rec.finir = function() {
-    fin();
-    rec.onresult = null;
-    try { rec.abort(); } catch (e) {}
-  };
-  rec.onresult = function(e) {
-    var texte = "";
-    for (var i = 0; i < e.results.length; i++) { texte += e.results[i][0].transcript; }
-    champ.value = texte.trim();
-    clearTimeout(silence);
-    if (e.results[e.results.length - 1].isFinal) { rec.finir(); }
-    else { silence = setTimeout(rec.finir, 2000); }
-  };
-  rec.onerror = function(e) {
-    fin();
-    if (e.error != "aborted") { alert("Je n'ai pas entendu. Réessaie, ou utilise le micro du clavier."); }
-  };
-  rec.onend = fin;
-  micro = rec;
-  champ.value = "";
-  bouton.textContent = "🔴 J'ÉCOUTE... (touche pour arrêter)";
-  limite = setTimeout(rec.finir, 10000);
-  try { rec.start(); } catch (e) { rec.finir(); }
-}
 var LIEN = "https://samuelkoffi24-boop.github.io/Follow/";
 function partager() {
   var info = document.getElementById('infoPartage');
@@ -124,9 +80,6 @@ function partager() {
   if (navigator.share) {
     navigator.share({ title: "Follow", text: "Rejoins-moi sur Follow", url: LIEN }).catch(function(e) { if (e.name != "AbortError") { copier(); } });
   } else { copier(); }
-}
-function arreterMicro() {
-  if (micro) { micro.finir(); }
 }
 var base = null;
 var maVoiture = null;
@@ -367,8 +320,6 @@ function voirCarte() {
 }
 
 function rejoindre() {
-  arreterMicro();
-  document.getElementById('aide').textContent = "";
   var dest = document.getElementById('destination').value.replace(/[<>&"]/g, "").trim().slice(0, 60);
   if (dest == "") { alert("Écris ou dis où tu vas d'abord"); return; }
   var couleur = document.getElementById('couleur').value;
@@ -382,7 +333,6 @@ function rejoindre() {
   iti.style.display = "block";
   iti.textContent = "🛣️ Ton chemin : départ → " + dest;
   document.getElementById('rejoindre').style.display = "none";
-  document.getElementById('vocal').style.display = "none";
   document.getElementById('couleur').style.display = "none";
   document.getElementById('quitter').style.display = "block";
   message("Connexion en cours...");
@@ -420,7 +370,6 @@ function quitter() {
   document.getElementById('itineraire').style.display = "none";
   document.getElementById('quitter').style.display = "none";
   document.getElementById('rejoindre').style.display = "block";
-  document.getElementById('vocal').style.display = "block";
   document.getElementById('couleur').style.display = "";
 }
 </script>
