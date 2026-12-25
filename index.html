@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app; connect-src 'self' https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebasedatabase.app; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://unpkg.com https://www.gstatic.com https://*.firebasedatabase.app; connect-src 'self' https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebasedatabase.app; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Follow</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
 <style>
   body { font-family: Arial, sans-serif; text-align:center; padding:20px; background:#f2f2f2; }
   input { font-size:20px; padding:12px; width:85%; border-radius:10px; border:1px solid #999; }
@@ -18,6 +20,9 @@
   select { font-size:20px; padding:12px; width:90%; border-radius:10px; margin-top:12px; }
   #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:26px; font-weight:bold; }
   #carte { background:#1a73e8; color:white; }
+  #plan { display:none; height:300px; width:95%; margin:12px auto; border-radius:12px; z-index:0; }
+  #autre { background:#e07b00; color:white; display:none; }
+  #autre, #quitter { margin-left:auto; margin-right:auto; }
   #partager { background:#222; color:white; margin-top:25px; }
   .suivre { font-size:24px; font-weight:bold; border:3px solid #222; text-align:center; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
@@ -40,13 +45,15 @@
 <p id="aide" style="font-weight:bold"></p>
 <select id="couleur"><option value="">Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
-<p style="font-size:14px;color:#555">Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom.</p>
+<p style="font-size:14px;color:#555">Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom. La carte vient d'OpenStreetMap.</p>
 <button id="carte" onclick="voirCarte()">🗺️ VOIR MON TRAJET DANS GOOGLE MAPS</button>
 <p style="font-size:13px">Regarde la carte à l'arrêt. La route et la signalisation passent avant Follow.</p>
 <div id="itineraire"></div>
 <div id="feu"></div>
 <div id="train"></div>
-<button id="quitter" onclick="quitter()">QUITTER LE TRAIN</button>
+<div id="plan"></div>
+<button id="autre" onclick="autreVoiture()">↪️ JE NE PRENDS PAS SA ROUTE : AUTRE VOITURE</button>
+<button id="quitter" onclick="quitter()">✅ C'EST BON : QUITTER FOLLOW</button>
 <p><b>Règle : un vrai feu ou un policier passe toujours avant Follow. Quand il n'y en a pas, les feux de Follow aident à passer dans l'embouteillage.</b></p>
 <p><b>Version d'essai : les feux sont en test. Regarde toujours la route avant d'avancer.</b></p>
 <button id="partager" onclick="partager()">📤 PARTAGER FOLLOW</button>
@@ -143,6 +150,9 @@ var ecran = null;
 var erreurGps = "";
 var changeJusqua = 0;
 var traces = {};
+var ignorees = {};
+var plan = null, marqueMoi = null, marqueSuivi = null;
+var TEINTES = { rouge:"red", bleue:"blue", noire:"black", blanche:"white", grise:"gray", jaune:"yellow", verte:"green", orange:"orange", marron:"brown" };
 
 function demarrerFirebase() {
   if (base) { return true; }
@@ -216,7 +226,7 @@ function voitureDevant() {
   var meilleure = null;
   Object.keys(voitures).forEach(function(id) {
     var v = voitures[id];
-    if (id == moi || !v || maintenant - v.at >= FRAIS) { return; }
+    if (id == moi || ignorees[id] || !v || maintenant - v.at >= FRAIS) { return; }
     if (typeof v.lat != "number" || typeof v.lng != "number" || typeof v.cap != "number") { return; }
     if (typeof v.dest != "string" || COULEURS.indexOf(v.color) < 0) { return; }
     var d = distance(pos, v);
@@ -298,15 +308,44 @@ function carte(texte, classe) {
   d.textContent = texte;
   return d;
 }
+function autreVoiture() {
+  if (suivi === null) { return; }
+  ignorees[suivi] = true;
+  suivi = null; changeJusqua = 0;
+  afficher();
+}
+function point(couleur, nom, cote) {
+  return L.circleMarker([0, 0], { radius: 11, color: "#222", weight: 3, fillColor: couleur, fillOpacity: 1 }).bindTooltip(nom, { permanent: true, direction: cote });
+}
+function montrerPlan(v) {
+  var zone = document.getElementById('plan');
+  if (!window.L || !maVoiture || !pos) { zone.style.display = "none"; return; }
+  zone.style.display = "block";
+  var ici = [pos.lat, pos.lng];
+  if (!plan) {
+    plan = L.map(zone, { dragging: false, scrollWheelZoom: false }).setView(ici, 18);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(plan);
+    marqueMoi = point("#1a73e8", "Toi", "bottom").setLatLng(ici).addTo(plan);
+  }
+  plan.invalidateSize();
+  marqueMoi.setLatLng(ici);
+  plan.panTo(ici, { animate: false });
+  var autre = v && voitures[v.id];
+  if (marqueSuivi) { marqueSuivi.remove(); marqueSuivi = null; }
+  if (autre) { marqueSuivi = point(TEINTES[v.color], "À suivre", "top").setLatLng([autre.lat, autre.lng]).addTo(plan); }
+}
 function afficher() {
   montrerFeu();
+  var bouton = document.getElementById('autre');
+  bouton.style.display = "none";
+  var v = (maVoiture && connecte && pos && !erreurGps && cap !== null) ? voitureDevant() : null;
+  montrerPlan(v);
   if (!maVoiture) { return; }
   var zone = document.getElementById('train');
   if (!connecte) { message("Connexion en cours..."); return; }
   if (erreurGps) { message(erreurGps); return; }
   if (!pos) { message("Recherche de ta position GPS..."); return; }
   if (cap === null) { message("Avance un peu pour que Follow trouve ta direction."); return; }
-  var v = voitureDevant();
   zone.textContent = "";
   if (!v) {
     zone.appendChild(carte("Aucune voiture à suivre devant toi pour l'instant.", "wagon"));
@@ -314,6 +353,7 @@ function afficher() {
   }
   if (suivi !== null && suivi != v.id) { changeJusqua = Date.now() + 6000; }
   suivi = v.id;
+  bouton.style.display = "block";
   if (Date.now() < changeJusqua) { zone.appendChild(carte("🔄 Change de voiture", "wagon")); }
   var c = carte("🚗 Suis la voiture " + v.color.toUpperCase(), "wagon suivre");
   zone.appendChild(c);
@@ -336,7 +376,7 @@ function rejoindre() {
   if (!navigator.geolocation) { alert("Ce téléphone ne donne pas la position GPS"); return; }
   if (!demarrerFirebase()) { message("La connexion a échoué. Vérifie internet, ferme l'app et rouvre-la."); return; }
   maDest = dest; maCouleur = couleur;
-  pos = null; repere = null; cap = null; suivi = null; changeJusqua = 0; erreurGps = ""; dernierEnvoi = 0; traces = {};
+  pos = null; repere = null; cap = null; suivi = null; changeJusqua = 0; erreurGps = ""; dernierEnvoi = 0; traces = {}; ignorees = {};
   var s = ++session;
   var iti = document.getElementById('itineraire');
   iti.style.display = "block";
@@ -374,7 +414,8 @@ function quitter() {
     maVoiture.remove().catch(function() {});
   }
   maVoiture = null; connecte = false; voitures = {};
-  traces = {}; montrerFeu();
+  traces = {}; ignorees = {}; suivi = null; montrerFeu(); montrerPlan(null);
+  document.getElementById('autre').style.display = "none";
   message("Tu as quitté le train. À bientôt.");
   document.getElementById('itineraire').style.display = "none";
   document.getElementById('quitter').style.display = "none";
