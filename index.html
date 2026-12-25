@@ -17,6 +17,7 @@
   #quitter { background:red; color:white; display:none; }
   select { font-size:20px; padding:12px; width:90%; border-radius:10px; margin-top:12px; }
   #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:26px; font-weight:bold; }
+  #carte { background:#1a73e8; color:white; }
   #partager { background:#222; color:white; margin-top:25px; }
   .suivre { font-size:24px; font-weight:bold; border:3px solid #222; text-align:center; }
   .wagon { background:white; margin:8px auto; padding:12px; width:85%; border-radius:10px; font-size:17px; text-align:left; }
@@ -40,6 +41,8 @@
 <select id="couleur"><option value="">Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
 <button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
 <p style="font-size:14px;color:#555">Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom.</p>
+<button id="carte" onclick="voirCarte()">🗺️ VOIR MON TRAJET DANS GOOGLE MAPS</button>
+<p style="font-size:13px">Regarde la carte à l'arrêt. La route et la signalisation passent avant Follow.</p>
 <div id="itineraire"></div>
 <div id="feu"></div>
 <div id="train"></div>
@@ -317,6 +320,12 @@ function afficher() {
   zone.appendChild(carte("Elle est devant toi, à environ " + Math.max(10, Math.round(v.d / 10) * 10) + " m.", "wagon"));
   zone.appendChild(carte(v.meme ? "Elle va aussi à " + maDest + " ✅" : "Sa destination est différente : vérifie ta route aux carrefours.", "wagon"));
 }
+function voirCarte() {
+  var d = document.getElementById("destination").value.trim();
+  if (!d) { alert("Écris d'abord ta destination."); return; }
+  window.open("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(d), "_blank", "noopener");
+}
+
 function rejoindre() {
   arreterMicro();
   document.getElementById('aide').textContent = "";
