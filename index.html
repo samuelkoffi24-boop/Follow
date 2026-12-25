@@ -45,7 +45,7 @@
 </style>
 </head>
 <body>
-<a id="pub" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;max-width:420px;height:64px;margin:0 auto 10px;padding:6px 12px;border:2px dashed #9bbf96;border-radius:12px;background:#fff;color:#1f6b18;font-size:15px;font-weight:600;text-decoration:none;overflow:hidden"></a>
+<a id="pub" target="_blank" rel="noopener" style="display:none;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;max-width:420px;height:64px;margin:0 auto 10px;padding:6px 12px;border:2px dashed #9bbf96;border-radius:12px;background:#fff;color:#1f6b18;font-size:15px;font-weight:600;text-decoration:none;overflow:hidden"></a>
 <script>
 // Publicités payées : ajouter ici {nom:"boutique", texte:"...", lien:"https://...", image:"pub-boutique.jpg"}
 (function(){
@@ -53,7 +53,8 @@ var PUBS=[];
 var a=document.getElementById("pub"),i=0;
 function voir(){
  var p=PUBS[i++%PUBS.length];a.textContent="";
- if(!p){a.id="pub_reserver";a.href="https://wa.me/2250703633176?text="+encodeURIComponent("Bonjour, je veux mettre ma publicité sur Follow.");a.textContent="📢 Votre publicité ici";return}
+ if(!p)return;
+ a.style.display="flex";
  a.id="pub_"+p.nom;a.href=p.lien;
  if(p.image){var m=document.createElement("img");m.src=p.image;m.alt="";m.style.cssText="max-height:48px;max-width:40%";a.appendChild(m)}
  var t=document.createElement("span");t.textContent=p.texte;a.appendChild(t);
@@ -91,6 +92,7 @@ voir();if(PUBS.length>1)setInterval(voir,8000);
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
 </details>
 <a id="signaler" href="https://wa.me/2250703633176?text=Bonjour%2C%20un%20probl%C3%A8me%20dans%20Follow%20%3A%20" target="_blank" rel="noopener" style="display:table;margin:18px auto;padding:8px 16px;border:2px solid #1f6b18;border-radius:999px;color:#1f6b18;background:#fff;font-size:15px;font-weight:600;text-decoration:none">🛠️ Signaler un problème</a>
+<a id="pub_reserver" href="https://wa.me/2250703633176?text=Bonjour%2C%20je%20veux%20mettre%20ma%20publicit%C3%A9%20sur%20Follow." target="_blank" rel="noopener" style="display:table;margin:14px auto;color:#555;font-size:14px">📢 Faire votre publicité</a>
 <p id="signature">Follow, créé par Inconnu</p>
 
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
