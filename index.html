@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://unpkg.com https://www.gstatic.com https://*.firebasedatabase.app; connect-src 'self' https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebasedatabase.app; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://www.googletagmanager.com https://unpkg.com https://www.gstatic.com https://*.firebasedatabase.app; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebasedatabase.app; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -416,6 +416,24 @@ b.onclick=function(){
  d.innerHTML=(ios?"<b>Sur iPhone ou iPad</b><ol><li>Touche <b>Partager</b> ⬆️ (parfois derrière ⋯)</li><li>Touche <b>Sur l'écran d'accueil</b></li><li>Touche <b>Ajouter</b></li></ol><small>Tu ne le vois pas ? Ouvre d'abord le lien dans Safari.</small>":"<b>Sur Android</b><ol><li>Ouvre le lien dans <b>Chrome</b></li><li>Touche le menu <b>⋮</b></li><li>Touche <b>Ajouter à l'écran d'accueil</b></li></ol>")+'<form method="dialog"><button style="display:block;width:100%;margin:14px 0 0;padding:10px;border:0;border-radius:10px;background:#1f6b18;color:#fff;font:inherit">Compris</button></form>';
  d.onclose=function(){d.remove()};document.body.appendChild(d);d.showModal();
 };
+})();
+</script>
+<p style="text-align:center;font-size:12px;color:#777;padding:0 14px">📊 Pour améliorer l'application, Google Analytics compte les visites et les boutons touchés (cookies, type d'appareil, zone approximative). Ton nom et ta destination ne sont pas envoyés.</p>
+<script>
+(function(){
+if(!/github\.io$/.test(location.hostname))return;
+window.dataLayer=window.dataLayer||[];
+function g(){dataLayer.push(arguments)}
+g("js",new Date());
+g("config","G-K1Y1DK7S3S",{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_title:"Follow"});
+var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-K1Y1DK7S3S";document.head.appendChild(s);
+function envoyer(n){g("event",("follow_"+n).replace(/[^a-z0-9_]/gi,"_").slice(0,40))}
+document.addEventListener("click",function(e){
+ var b=e.target.closest&&e.target.closest("button,summary,a");if(!b||b.disabled)return;
+ var n=b.dataset.go?"page_"+b.dataset.go:b.dataset.a?b.dataset.a:b.dataset.plus?"plus":b.id||(b.tagName==="SUMMARY"?"details":"");
+ if(n)envoyer(n);
+},true);
+addEventListener("error",function(){envoyer("erreur")});
 })();
 </script>
 </body>
