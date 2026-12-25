@@ -20,6 +20,12 @@
   #feu { display:none; margin:15px auto; padding:20px; width:85%; border-radius:15px; color:white; font-size:26px; font-weight:bold; }
   #carte { background:#1a73e8; color:white; }
   #plan { display:none; height:300px; width:95%; margin:12px auto; border-radius:12px; z-index:0; }
+  .cible { text-align:center; animation:clignote 1.6s steps(1) infinite; }
+  .cible .fleche { font-size:30px; line-height:30px; }
+  .cible .rond { width:22px; height:22px; margin:0 auto; border-radius:50%; border:3px solid #222; box-shadow:0 0 0 3px white; }
+  .cible.moyen { animation-duration:1s; }
+  .cible.proche { animation-duration:0.5s; }
+  @keyframes clignote { 50% { opacity:0.15; } }
   #autre { background:#e07b00; color:white; display:none; }
   #autre, #quitter { margin-left:auto; margin-right:auto; }
   #savoir { margin:25px auto 0; width:90%; font-size:15px; }
@@ -103,7 +109,7 @@ var erreurGps = "";
 var changeJusqua = 0;
 var traces = {};
 var ignorees = {};
-var plan = null, marqueMoi = null, marqueSuivi = null;
+var plan = null, marqueMoi = null, marqueSuivi = null, trait = null;
 var TEINTES = { rouge:"red", bleue:"blue", noire:"black", blanche:"white", grise:"gray", jaune:"yellow", verte:"green", orange:"orange", marron:"brown" };
 
 function demarrerFirebase() {
@@ -283,8 +289,24 @@ function montrerPlan(v) {
   marqueMoi.setLatLng(ici);
   plan.panTo(ici, { animate: false });
   var autre = v && voitures[v.id];
-  if (marqueSuivi) { marqueSuivi.remove(); marqueSuivi = null; }
-  if (autre) { marqueSuivi = point(TEINTES[v.color], "À suivre", "top").setLatLng([autre.lat, autre.lng]).addTo(plan); }
+  if (!autre) {
+    if (marqueSuivi) { marqueSuivi.remove(); trait.remove(); marqueSuivi = null; trait = null; }
+    return;
+  }
+  var la = [autre.lat, autre.lng];
+  if (!marqueSuivi) {
+    var icone = L.divIcon({ className: "", iconSize: [40, 58], iconAnchor: [20, 44], html: '<div class="cible"><div class="fleche">⬇️</div><div class="rond"></div></div>' });
+    marqueSuivi = L.marker(la, { icon: icone, interactive: false, zIndexOffset: 1000 }).addTo(plan);
+    trait = L.polyline([ici, la], { color: "#222", weight: 4, dashArray: "8 8" }).addTo(plan);
+  }
+  marqueSuivi.setLatLng(la);
+  trait.setLatLngs([ici, la]);
+  var cible = marqueSuivi.getElement().querySelector(".cible");
+  cible.querySelector(".rond").style.background = TEINTES[v.color];
+  cible.classList.toggle("proche", v.d <= 30);
+  cible.classList.toggle("moyen", v.d > 30 && v.d <= 80);
+  // Si la voiture est loin, on dezoome pour qu'elle reste visible
+  plan.fitBounds([ici, la, [2 * pos.lat - autre.lat, 2 * pos.lng - autre.lng]], { padding: [30, 50], maxZoom: 18, animate: false });
 }
 function afficher() {
   montrerFeu();
@@ -309,7 +331,7 @@ function afficher() {
   if (Date.now() < changeJusqua) { zone.appendChild(carte("🔄 Change de voiture", "wagon")); }
   var c = carte("🚗 Suis la voiture " + v.color.toUpperCase(), "wagon suivre");
   zone.appendChild(c);
-  zone.appendChild(carte("Elle est devant toi, à environ " + Math.max(10, Math.round(v.d / 10) * 10) + " m.", "wagon"));
+  zone.appendChild(carte("Regarde la flèche qui clignote sur la carte. Elle est devant toi, à environ " + Math.max(10, Math.round(v.d / 10) * 10) + " m.", "wagon"));
   zone.appendChild(carte(v.meme ? "Elle va aussi à " + maDest + " ✅" : "Sa destination est différente : vérifie ta route aux carrefours.", "wagon"));
 }
 function voirCarte() {
