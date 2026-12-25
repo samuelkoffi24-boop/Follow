@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://www.googletagmanager.com https://unpkg.com https://www.gstatic.com https://*.firebasedatabase.app; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebasedatabase.app; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://www.googletagmanager.com https://unpkg.com https://www.gstatic.com https://*.firebasedatabase.app; connect-src 'self' https://api.geoapify.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebasedatabase.app; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +32,7 @@
   #savoir { margin:25px auto 0; width:90%; font-size:15px; }
   #savoir summary { font-size:18px; font-weight:bold; padding:10px; }
   body.route { padding:8px; }
-  body.route > *:not(#feu):not(#plan):not(#train):not(#autre):not(#quitter):not(#regle):not(script) { display:none !important; }
+  body.route > *:not(#feu):not(#plan):not(#chemin):not(#train):not(#autre):not(#quitter):not(#regle):not(script) { display:none !important; }
   body.route #plan { width:100%; height:56vh; height:56dvh; margin:0 auto 8px; }
   body.route #feu { margin:0 auto 8px; padding:10px; font-size:20px; }
   body.route .wagon { width:92%; margin:4px auto; padding:8px; text-align:center; }
@@ -80,6 +80,7 @@ voir();if(PUBS.length>1)setInterval(voir,8000);
 <div id="itineraire"></div>
 <div id="feu"></div>
 <div id="plan"></div>
+<div id="chemin" style="display:none;margin:0 auto 8px;font-size:14px"></div>
 <div id="train"></div>
 <button id="autre" onclick="autreVoiture()">🔄 CHANGER DE TRAIN</button>
 <button id="quitter" onclick="quitter()">✅ QUITTER L'APPLICATION</button>
@@ -90,7 +91,7 @@ voir();if(PUBS.length>1)setInterval(voir,8000);
 <summary>ℹ️ En savoir plus</summary>
 <p><b>Version d'essai :</b> les feux sont en test. Regarde toujours la route avant d'avancer. Utilise le téléphone à l'arrêt, ou demande à un passager.</p>
 <p>Quand il n'y a ni vrai feu ni policier, les feux de Follow aident à passer dans l'embouteillage.</p>
-<p>Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom. La carte vient d'OpenStreetMap.</p>
+<p>Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom. La carte vient d'OpenStreetMap. Pour dessiner ton chemin, ta position de départ et ta destination sont envoyées à Geoapify.</p>
 <p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
 </details>
 <a id="signaler" href="https://wa.me/2250703633176?text=Bonjour%2C%20un%20probl%C3%A8me%20dans%20Follow%20%3A%20" target="_blank" rel="noopener" style="display:table;margin:18px auto;padding:8px 16px;border:2px solid #1f6b18;border-radius:999px;color:#1f6b18;background:#fff;font-size:15px;font-weight:600;text-decoration:none">🛠️ Signaler un problème</a>
@@ -309,10 +310,11 @@ function montrerPlan(v) {
   var ici = pos ? [pos.lat, pos.lng] : null;
   if (!plan) {
     plan = L.map(zone, { dragging: false, scrollWheelZoom: false }).setView(ici || [5.36, -4.0], ici ? 18 : 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(plan);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; OpenStreetMap · <a href="https://www.geoapify.com/">Powered by Geoapify</a>' }).addTo(plan);
   }
   plan.invalidateSize();
   if (!ici) { return; }
+  chercherChemin(ici);
   if (!marqueMoi) { marqueMoi = point("#1a73e8", "Toi", "bottom").setLatLng(ici).addTo(plan); plan.setView(ici, 18, { animate: false }); }
   marqueMoi.setLatLng(ici);
   plan.panTo(ici, { animate: false });
@@ -337,6 +339,27 @@ function montrerPlan(v) {
   plan.fitBounds([ici, la, [2 * pos.lat - autre.lat, 2 * pos.lng - autre.lng]], { padding: [30, 50], maxZoom: 18, animate: false });
 }
 var trouvee = null;
+// Chemin vers la destination (Geoapify, offre gratuite) : une seule recherche par trajet
+var CLE_CARTE = "f3c727a7b70b4ca4aad6b2b5b3ba10ae";
+var chemin = null, cheminDemande = 0;
+function direChemin(t) { var z = document.getElementById('chemin'); z.textContent = t; z.style.display = t ? "block" : "none"; }
+function chercherChemin(ici) {
+  if (cheminDemande === session) { return; }
+  var s = cheminDemande = session, dest = maDest;
+  var lire = function(u) { return fetch(u + "&apiKey=" + CLE_CARTE).then(function(r) { if (!r.ok) { throw 0; } return r.json(); }); };
+  direChemin("🔎 Recherche de " + dest + "...");
+  lire("https://api.geoapify.com/v1/geocode/search?format=json&limit=1&lang=fr&text=" + encodeURIComponent(dest) + "&bias=proximity:" + ici[1] + "," + ici[0]).then(function(g) {
+    var l = g.results && g.results[0];
+    if (!l) { if (s == session) { direChemin("Lieu « " + dest + " » non trouvé. Suis ta route habituelle."); } return; }
+    return lire("https://api.geoapify.com/v1/routing?mode=drive&waypoints=" + ici[0] + "," + ici[1] + "%7C" + l.lat + "," + l.lon).then(function(r) {
+      if (s != session || !plan) { return; }
+      var f = r.features[0];
+      var lignes = f.geometry.coordinates.map(function(m) { return m.map(function(c) { return [c[1], c[0]]; }); });
+      chemin = L.polyline(lignes, { color: "#1a73e8", weight: 6, opacity: 0.7, interactive: false }).addTo(plan);
+      direChemin("📍 " + l.formatted + " · " + (f.properties.distance / 1000).toFixed(1) + " km. Vérifie que c'est le bon lieu.");
+    });
+  }).catch(function() { if (s == session) { direChemin("Chemin indisponible pour l'instant."); } });
+}
 function afficher() {
   montrerFeu();
   var bouton = document.getElementById('autre');
@@ -401,6 +424,8 @@ function rejoindre() {
   }).catch(function() { if (s == session) { erreur(); } });
 }
 function quitter() {
+  if (chemin) { chemin.remove(); chemin = null; }
+  direChemin(""); cheminDemande = 0;
   document.body.classList.remove('route');
   session++;
   clearInterval(battement);
