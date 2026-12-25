@@ -45,6 +45,23 @@
 </style>
 </head>
 <body>
+<a id="pub" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;max-width:420px;height:64px;margin:0 auto 10px;padding:6px 12px;border:2px dashed #9bbf96;border-radius:12px;background:#fff;color:#1f6b18;font-size:15px;font-weight:600;text-decoration:none;overflow:hidden"></a>
+<script>
+// Publicités payées : ajouter ici {nom:"boutique", texte:"...", lien:"https://...", image:"pub-boutique.jpg"}
+(function(){
+var PUBS=[];
+var a=document.getElementById("pub"),i=0;
+function voir(){
+ var p=PUBS[i++%PUBS.length];a.textContent="";
+ if(!p){a.id="pub_reserver";a.href="https://wa.me/2250703633176?text="+encodeURIComponent("Bonjour, je veux mettre ma publicité sur Follow.");a.textContent="📢 Votre publicité ici";return}
+ a.id="pub_"+p.nom;a.href=p.lien;
+ if(p.image){var m=document.createElement("img");m.src=p.image;m.alt="";m.style.cssText="max-height:48px;max-width:40%";a.appendChild(m)}
+ var t=document.createElement("span");t.textContent=p.texte;a.appendChild(t);
+ var e=document.createElement("small");e.textContent="Pub";e.style.cssText="color:#888;font-weight:400";a.appendChild(e);
+}
+voir();if(PUBS.length>1)setInterval(voir,8000);
+})();
+</script>
 <svg width="180" height="140" viewBox="0 0 180 140">
   <polygon points="10,35 75,35 75,22 105,48 75,74 75,61 10,61" fill="red"/>
   <path d="M15,120 L95,120 Q125,120 125,90 L125,35" fill="none" stroke="green" stroke-width="7"/>
