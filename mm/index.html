@@ -38,6 +38,10 @@ body{padding-bottom:92px}
 .champ input{display:block;width:100%}
 select.lieu{border:2px solid var(--v);color:var(--v);font-weight:700;border-radius:999px;padding:8px 34px 8px 14px;cursor:pointer;-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M1 1l6 7 6-7' fill='none' stroke='%237a4fd6' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 12px center}
 select.haut{display:block;width:100%;font-size:20px;padding:13px 40px 13px 16px}
+.zone{border:2px solid var(--v)}
+.choix{display:flex;gap:6px;margin-top:8px}
+main .choix button{flex:1;background:var(--card);color:var(--v);box-shadow:none;border:2px solid var(--v);padding:10px 4px;font-size:16px}
+main .choix button[aria-pressed=true]{background:var(--v);color:#fff}
 </style>
 </head>
 <body>
@@ -65,7 +69,7 @@ const COMM={Cocody:1.15,Plateau:1.1,Marcory:1.05,Yopougon:1,Abobo:.93};
 const NIV={commune:"Commune",ville:"Ville",pays:"Pays"};
 const DEF={coffre:{N:500,F:1000},plus:500,remise:150,
 photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,lim:10,frais:25,mois:27},2:{sup:30,lim:5,frais:25,mois:27},3:{sup:30,lim:5,frais:20,mois:2},4:{sup:35,lim:3,frais:20,mois:1},5:{sup:35,lim:3,frais:20,mois:24}},hausse:{}};
-const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),cart:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
+const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",cart:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
 const save=()=>{try{localStorage.setItem("mm_v1",JSON.stringify(S))}catch(e){}};
@@ -129,7 +133,7 @@ addprix(){const c=document.getElementById("lc").value.trim(),id=document.getElem
  if(!c||!(v>0&&v<=1e6))return toast("Écris la commune et le prix.");const k=norm(c);if(k==="__proto__")return;(S.cfg.loc[k]=S.cfg.loc[k]||{})[id]=v;toast("Prix noté ✅")},
 delphoto(id){delete S.cfg.photo[id]},
 delprix(v){const [k,id]=v.split("|");if(S.cfg.loc[k])delete S.cfg.loc[k][id]},
-buy(id){const p=prod(id),kg=parseFloat(document.getElementById("q_"+id).value.replace(",",".")),niv=document.getElementById("n_"+id).value;
+buy(id){const p=prod(id),kg=parseFloat(document.getElementById("q_"+id).value.replace(",",".")),niv=S.niv;
  if(!(kg>0&&kg<=100))return toast("Écris une quantité entre 1 et 100.");
  if(p.u&&!Number.isInteger(kg))return toast("Ce produit se vend par pièce entière.");
  if(!S.commune)return toast("Écris d'abord ta commune.");
@@ -177,9 +181,8 @@ const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}
 const coffres=()=>"<h2>Les coffres</h2>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
  return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(S.cfg.coffre[t])}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const V={
-catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<label><b>👇 Touche pour choisir ta commune</b><select class="lieu haut" data-c="commune">${S.commune?"":'<option value="" selected>📍 Choisir ici</option>'}${v.map(n=>`<option value="${esc(n)}" ${n===S.commune?"selected":""}>📍 ${esc(n)}</option>`).join("")}<option value="__autre">✏️ Autre nom…</option></select></label>`+P.map(p=>`<div class="c"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
-<div><b id="v_${p.id}">${F(prix(p,"commune"))}</b> <span class="m">/ ${un(p)}</span></div>
-<div class="row"><select class="lieu" id="n_${p.id}" aria-label="Lieu de livraison"><option value="commune">📍 ${esc(S.commune||"Ma commune")}</option><option value="ville">🏙️ Toute la ville</option><option value="pays">🇨🇮 Tout le pays</option></select></div>
+catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<div class="c zone"><label><b>👇 Où veux-tu être livré ?</b><select class="lieu haut" data-c="commune">${S.commune?"":'<option value="" selected>📍 Choisir ici</option>'}${v.map(n=>`<option value="${esc(n)}" ${n===S.commune?"selected":""}>📍 ${esc(n)}</option>`).join("")}<option value="__autre">✏️ Autre nom…</option></select></label><div class="choix">${[["commune","📍 Ma commune"],["ville","🏙️ Toute la ville"],["pays","🇨🇮 Tout le pays"]].map(([n,t])=>`<button data-niv="${n}" aria-pressed="${S.niv===n}">${S.niv===n?"✅ ":""}${t}</button>`).join("")}</div></div>`+P.map(p=>`<div class="c"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
+<div><b id="v_${p.id}">${F(prix(p,S.niv))}</b> <span class="m">/ ${un(p)}</span></div>
 <div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="q_${p.id}" inputmode="decimal" size="4" value="1"></label>${btn("buy",p.id,"Ajouter au panier")}</div>
 <details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>Reste dans le coffre : ${S.cfg.fam[p.f].mois} mois, puis frais pour continuer<br>Places sur 16 : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")},
 panier(){const f=facture();
@@ -225,6 +228,7 @@ function render(){pertes();save();
 function go(p){if(p!=="reglages")open=false;page=V.hasOwnProperty(p)?p:"catalogue";try{history.replaceState(null,"","#"+page)}catch(e){}render();scrollTo(0,0)}
 document.getElementById("logo").addEventListener("click",()=>{const t=Date.now();taps=taps.filter(x=>t-x<3000);taps.push(t);if(taps.length>=5){taps=[];go("reglages")}});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.niv){S.niv=b.dataset.niv;const q={};document.querySelectorAll("#main input[id]").forEach(x=>q[x.id]=x.value);render();for(const id in q){const x=document.getElementById(id);if(x)x.value=q[id]}return}
  if(b.dataset.plus){plus=!plus;return render()}
  if(b.dataset.go){plus=false;return go(b.dataset.go)}
  const a=b.dataset.a;if(!a)return;if(a==="suite"||a==="aide1")return A[a]();if(a!=="reset")A.sure=0;
@@ -239,7 +243,6 @@ function ajoutPhoto(id,file){const u=URL.createObjectURL(file),im=new Image();
 document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cl;if(k){S.client[k]=e.target.value.slice(0,60);save();guide()}});
 document.addEventListener("change",e=>{if(e.target.dataset.f){const f=e.target.files[0];if(f)ajoutPhoto(e.target.dataset.f,f);return}
 const c=e.target.dataset.c,n=e.target.dataset.n,tx=e.target.dataset.t;
- if(e.target.id.startsWith("n_")){const id=e.target.id.slice(2),v=e.target.value;document.getElementById("v_"+id).textContent=F(prix(prod(id),v))}
  if(tx){const [a,id]=tx.split(".");S.cfg[a][id]=e.target.value.trim().slice(0,40);save()}
  if(c){A[c](e.target.value,e.target.dataset.t2);render()}
  if(n){const v=parseFloat(e.target.value.replace(",",".")),k=n.split("."),last=k.pop(),o=k.reduce((o,x)=>o[x],S.cfg);
