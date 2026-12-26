@@ -344,22 +344,79 @@ var trouvee = null;
 var CLE_CARTE = "f3c727a7b70b4ca4aad6b2b5b3ba10ae";
 var chemin = null, cheminDemande = 0;
 function direChemin(t) { var z = document.getElementById('chemin'); z.textContent = t; z.style.display = t ? "block" : "none"; }
+function lireCarte(u) { return fetch(u + "&apiKey=" + CLE_CARTE).then(function(r) { if (!r.ok) { throw 0; } return r.json(); }); }
+function trouverLieux(texte, ici, n) {
+  return lireCarte("https://api.geoapify.com/v1/geocode/search?format=json&limit=" + n + "&lang=fr&text=" + encodeURIComponent(texte) + "&bias=proximity:" + ici[1] + "," + ici[0]).then(function(g) { return g.results || []; });
+}
+var essai = 0;
+function petitBouton(texte, couleur, action) {
+  var b = document.createElement("button");
+  b.type = "button"; b.textContent = texte; b.onclick = action;
+  b.style.cssText = "display:inline-block;width:auto;margin:6px 4px 0;padding:10px 18px;font-size:16px;border:0;border-radius:10px;color:white;background:" + couleur;
+  return b;
+}
 function chercherChemin(ici) {
   if (cheminDemande === session) { return; }
-  var s = cheminDemande = session, dest = maDest;
-  var lire = function(u) { return fetch(u + "&apiKey=" + CLE_CARTE).then(function(r) { if (!r.ok) { throw 0; } return r.json(); }); };
+  var s = cheminDemande = session, dest = maDest, n = ++essai;
   direChemin("🔎 Recherche de " + dest + "...");
-  lire("https://api.geoapify.com/v1/geocode/search?format=json&limit=1&lang=fr&text=" + encodeURIComponent(dest) + "&bias=proximity:" + ici[1] + "," + ici[0]).then(function(g) {
-    var l = g.results && g.results[0];
-    if (!l) { if (s == session) { direChemin("Lieu « " + dest + " » non trouvé. Suis ta route habituelle."); } return; }
-    return lire("https://api.geoapify.com/v1/routing?mode=drive&waypoints=" + ici[0] + "," + ici[1] + "%7C" + l.lat + "," + l.lon).then(function(r) {
-      if (s != session || !plan) { return; }
-      var f = r.features[0];
-      var lignes = f.geometry.coordinates.map(function(m) { return m.map(function(c) { return [c[1], c[0]]; }); });
-      chemin = L.polyline(lignes, { color: "#1a73e8", weight: 6, opacity: 0.7, interactive: false }).addTo(plan);
-      direChemin("📍 " + l.formatted + " · " + (f.properties.distance / 1000).toFixed(1) + " km. Vérifie que c'est le bon lieu.");
-    });
-  }).catch(function() { if (s == session) { direChemin("Chemin indisponible pour l'instant."); } });
+  trouverLieux(dest, ici, 1).then(function(l) {
+    if (s != session || n != essai) { return; }
+    if (!l[0]) { demanderLieu("Lieu « " + dest + " » non trouvé."); return; }
+    tracer(ici, l[0], true);
+  }).catch(function() { if (s == session && n == essai) { direChemin("Chemin indisponible pour l'instant."); } });
+}
+function tracer(ici, l, verifier) {
+  var s = session, n = ++essai;
+  if (chemin) { chemin.remove(); chemin = null; }
+  direChemin("🔎 Recherche du chemin...");
+  lireCarte("https://api.geoapify.com/v1/routing?mode=drive&waypoints=" + ici[0] + "," + ici[1] + "%7C" + l.lat + "," + l.lon).then(function(r) {
+    if (s != session || n != essai || !plan) { return; }
+    var f = r.features[0];
+    var lignes = f.geometry.coordinates.map(function(m) { return m.map(function(c) { return [c[1], c[0]]; }); });
+    chemin = L.polyline(lignes, { color: "#1a73e8", weight: 6, opacity: 0.7, interactive: false }).addTo(plan);
+    var texte = "📍 " + l.formatted + " · " + (f.properties.distance / 1000).toFixed(1) + " km";
+    direChemin(texte);
+    var z = document.getElementById('chemin');
+    if (!verifier) { z.appendChild(document.createElement("br")); z.appendChild(petitBouton("✏️ Changer de lieu", "#555", function() { demanderLieu(""); })); return; }
+    var q = document.createElement("div"); q.textContent = "Est-ce le bon lieu ?"; q.style.fontWeight = "bold";
+    z.appendChild(q);
+    z.appendChild(petitBouton("✅ Oui", "#1f6b18", function() { direChemin(texte); }));
+    z.appendChild(petitBouton("❌ Non", "#c0392b", function() { demanderLieu(""); }));
+  }).catch(function() { if (s == session && n == essai) { direChemin("Chemin indisponible pour l'instant."); } });
+}
+// mauvais lieu : on le reecrit, puis on choisit le bon dans les resultats
+function demanderLieu(info) {
+  essai++;
+  if (chemin) { chemin.remove(); chemin = null; }
+  direChemin(info || "");
+  var z = document.getElementById('chemin'); z.style.display = "block";
+  var champ = document.createElement("input");
+  champ.id = "lieu"; champ.maxLength = 60; champ.value = maDest;
+  champ.placeholder = "Lieu, quartier, ville";
+  champ.style.cssText = "display:block;box-sizing:border-box;width:92%;margin:6px auto 0;padding:10px;font-size:17px";
+  var liste = document.createElement("div");
+  function chercher() {
+    var texte = champ.value.replace(/[<>&"]/g, "").trim().slice(0, 60);
+    if (!texte || !pos) { return; }
+    var s = session, n = ++essai, ici = [pos.lat, pos.lng];
+    champ.blur(); liste.textContent = "🔎 Recherche...";
+    trouverLieux(texte, ici, 4).then(function(res) {
+      if (s != session || n != essai) { return; }
+      liste.textContent = res.length ? "Touche le bon lieu :" : "Rien trouvé. Ajoute le quartier ou la ville.";
+      res.forEach(function(l) {
+        var b = petitBouton("📍 " + l.formatted, "#1a73e8", function() {
+          maDest = texte; envoyer();
+          tracer(pos ? [pos.lat, pos.lng] : ici, l, false);
+        });
+        b.style.display = "block"; b.style.width = "92%"; b.style.margin = "6px auto 0";
+        liste.appendChild(b);
+      });
+    }).catch(function() { if (s == session && n == essai) { liste.textContent = "Recherche impossible pour l'instant."; } });
+  }
+  champ.onkeydown = function(e) { if (e.key == "Enter") { chercher(); } };
+  z.appendChild(champ);
+  z.appendChild(petitBouton("🔍 Chercher", "#1f6b18", chercher));
+  z.appendChild(liste);
 }
 function afficher() {
   montrerFeu();
@@ -400,7 +457,7 @@ function rejoindre() {
   // la question du telephone apparait tout de suite, avant d'entrer dans le train
   var bouton = document.getElementById('rejoindre');
   bouton.disabled = true;
-  if (window.speechSynthesis) { speechSynthesis.cancel(); }
+  if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); }
   derniereVoix = 0;
   dire("Suis la voiture qui va dans ta direction.");
   direGps("📍 Ton téléphone demande ta position : touche <b>Autoriser</b>.");
