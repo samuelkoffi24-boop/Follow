@@ -72,10 +72,11 @@ voir();if(PUBS.length>1)setInterval(voir,8000);
   <polygon points="135,135 152,135 152,105 162,105 143,82 125,105 135,105" fill="#f2c200"/>
 </svg>
 <h1>Follow</h1>
-<p>Où vas-tu ?</p>
+<p>1️⃣ Où vas-tu ?</p>
 <input id="destination" maxlength="60" placeholder="Exemple : Cocody attoban">
-<select id="couleur"><option value="">Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
-<button id="rejoindre" onclick="rejoindre()">REJOINDRE LE TRAIN</button>
+<select id="couleur"><option value="">2️⃣ Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
+<button id="rejoindre" onclick="rejoindre()">3️⃣ REJOINDRE LE TRAIN</button>
+<div id="gps" role="alert" style="display:none;width:85%;box-sizing:border-box;margin:10px auto;padding:12px;border-radius:10px;background:#fff3cd;font-size:17px;text-align:left"></div>
 <p style="font-size:14px;color:#555">📍 Ta position est partagée pendant le train.</p>
 <div id="itineraire"></div>
 <div id="feu"></div>
@@ -395,6 +396,23 @@ function rejoindre() {
   var couleur = document.getElementById('couleur').value;
   if (couleur == "") { alert("Choisis la couleur de ta voiture"); return; }
   if (!navigator.geolocation) { alert("Ce téléphone ne donne pas la position GPS"); return; }
+  // la question du telephone apparait tout de suite, avant d'entrer dans le train
+  var bouton = document.getElementById('rejoindre');
+  bouton.disabled = true;
+  direGps("📍 Ton téléphone demande ta position : touche <b>Autoriser</b>.");
+  function ok() { bouton.disabled = false; direGps(""); partir(dest, couleur); }
+  navigator.geolocation.getCurrentPosition(ok, function(e) {
+    if (e.code != 1) { ok(); return; }
+    bouton.disabled = false;
+    var ios = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+    direGps("<b>📍 La localisation est bloquée.</b> Follow en a besoin." + (ios
+      ? "<ol><li>Ouvre <b>Réglages</b> du téléphone</li><li><b>Confidentialité et sécurité</b> → <b>Service de localisation</b> : active-le</li><li><b>Sites Safari</b> → <b>Lorsque l'app est active</b></li><li>Reviens ici et touche <b>3️⃣</b></li></ol>"
+      : "<ol><li>Active la <b>Position</b> du téléphone</li><li>Touche le cadenas 🔒 près de l'adresse → <b>Autorisations</b> → <b>Position</b> → <b>Autoriser</b></li><li>Reviens ici et touche <b>3️⃣</b></li></ol>"));
+  }, { timeout: 10000, maximumAge: 60000 });
+}
+function direGps(h) { var z = document.getElementById('gps'); z.innerHTML = h; z.style.display = h ? "block" : "none"; }
+function partir(dest, couleur) {
+  try { localStorage.setItem("follow_couleur", couleur); } catch (e) {}
   if (!demarrerFirebase()) { message("La connexion a échoué. Vérifie internet, ferme l'app et rouvre-la."); return; }
   maDest = dest; maCouleur = couleur;
   pos = null; repere = null; cap = null; suivi = null; changeJusqua = 0; erreurGps = ""; dernierEnvoi = 0; traces = {}; ignorees = {};
@@ -423,6 +441,7 @@ function rejoindre() {
     }, 1000);
   }).catch(function() { if (s == session) { erreur(); } });
 }
+try { document.getElementById("couleur").value = localStorage.getItem("follow_couleur") || ""; } catch (e) {}
 function quitter() {
   if (chemin) { chemin.remove(); chemin = null; }
   direChemin(""); cheminDemande = 0;
