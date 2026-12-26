@@ -256,13 +256,23 @@ document.querySelector("header#logo").insertAdjacentElement("afterend",b);
 if(ios||android)voir();
 addEventListener("beforeinstallprompt",function(e){e.preventDefault();invite=e;voir()});
 addEventListener("appinstalled",function(){b.remove()});
-b.onclick=function(){
- if(invite){invite.prompt();invite=null;return}
- var d=document.createElement("dialog");
- d.style.cssText="border:0;border-radius:16px;padding:20px;max-width:320px;background:#fff;color:#111;font:18px/1.5 system-ui,sans-serif;text-align:left";
- d.innerHTML=(ios?"<b>Sur iPhone ou iPad</b><ol><li>Touche <b>Partager</b> ⬆️ (parfois derrière ⋯)</li><li>Touche <b>Sur l'écran d'accueil</b></li><li>Touche <b>Ajouter</b></li></ol><small>Tu ne le vois pas ? Ouvre d'abord le lien dans Safari.</small>":"<b>Sur Android</b><ol><li>Ouvre le lien dans <b>Chrome</b></li><li>Touche le menu <b>⋮</b></li><li>Touche <b>Ajouter à l'écran d'accueil</b></li></ol>")+'<form method="dialog"><button style="display:block;width:100%;margin:14px 0 0;padding:10px;border:0;border-radius:10px;background:#5b2bbf;color:#fff;font:inherit">Compris</button></form>';
- d.onclose=function(){d.remove()};document.body.appendChild(d);d.showModal();
-};
+function guider(){
+ if(document.querySelector("dialog[open]"))return;
+ var ipad=ios&&!/iPhone|iPod/.test(ua),d=document.createElement("dialog");
+ var gros="display:block;width:100%;margin:12px 0 0;padding:15px;border-radius:12px;font:700 20px system-ui,sans-serif;box-shadow:none;";
+ var h="<div style='font-size:22px;font-weight:700'>📲 Mets Mm sur ton téléphone</div>";
+ if(invite)h+="<p>Touche le gros bouton.</p><button id='ins_go' type='button' style='"+gros+"border:0;background:#5b2bbf;color:#fff'>Installer</button>";
+ else if(ios)h+="<p style='font-size:20px'><b>1.</b> Touche <b>Partager</b> <span style='font-size:30px'>⬆️</span><br><small>"+(ipad?"en haut de l'écran":"en bas de l'écran, parfois derrière ⋯")+"</small></p><p style='font-size:20px'><b>2.</b> Touche <b>Sur l'écran d'accueil</b> ➕</p><p style='font-size:20px'><b>3.</b> Touche <b>Ajouter</b> ✅</p><small>Tu ne vois pas ces boutons ? Ouvre le lien dans <b>Safari</b>.</small>";
+ else h+="<p style='font-size:20px'><b>1.</b> Touche le menu <b>⋮</b> en haut</p><p style='font-size:20px'><b>2.</b> Touche <b>Ajouter à l'écran d'accueil</b></p><small>Tu ne le vois pas ? Ouvre le lien dans <b>Chrome</b>.</small>";
+ h+="<form method='dialog'><button style='"+gros+"border:2px solid #5b2bbf;background:#fff;color:#5b2bbf'>Plus tard</button></form>";
+ d.style.cssText="border:0;border-radius:18px;padding:20px;width:88%;max-width:340px;background:#fff;color:#111;font:18px/1.45 system-ui,sans-serif;text-align:center";
+ d.innerHTML=h;d.onclose=function(){d.remove()};document.body.appendChild(d);d.showModal();
+ var go=d.querySelector("#ins_go");
+ if(go)go.onclick=function(){var i=invite;invite=null;d.close();if(i)i.prompt()};
+}
+b.onclick=guider;
+var vu=false;try{vu=localStorage.getItem("mm_installer")==="1"}catch(e){}
+if((ios||android)&&!vu)setTimeout(function(){guider();try{localStorage.setItem("mm_installer","1")}catch(e){}},android?3000:800);
 })();
 </script>
 <details style="text-align:center;font-size:12px;color:#777;padding:0 14px 8px"><summary>ℹ️ En savoir plus</summary><p>Cette application utilise des cookies et Google Analytics pour mesurer son utilisation.</p></details>
