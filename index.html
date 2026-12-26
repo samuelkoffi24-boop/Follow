@@ -379,6 +379,7 @@ function afficher() {
     return;
   }
   if (suivi !== null && suivi != v.id) { changeJusqua = Date.now() + 6000; }
+  if (suivi !== v.id && Date.now() - derniereVoix >= 10000) { derniereVoix = Date.now(); dire("Suis la voiture " + v.color + "."); }
   suivi = v.id;
   bouton.style.display = "block";
   if (Date.now() < changeJusqua) { zone.appendChild(carte("🔄 Change de voiture", "wagon")); }
@@ -399,6 +400,9 @@ function rejoindre() {
   // la question du telephone apparait tout de suite, avant d'entrer dans le train
   var bouton = document.getElementById('rejoindre');
   bouton.disabled = true;
+  if (window.speechSynthesis) { speechSynthesis.cancel(); }
+  derniereVoix = 0;
+  dire("Suis la voiture qui va dans ta direction.");
   direGps("📍 Ton téléphone demande ta position : touche <b>Autoriser</b>.");
   function ok() { bouton.disabled = false; direGps(""); partir(dest, couleur); }
   navigator.geolocation.getCurrentPosition(ok, function(e) {
@@ -409,6 +413,12 @@ function rejoindre() {
       ? "<ol><li>Ouvre <b>Réglages</b> du téléphone</li><li><b>Confidentialité et sécurité</b> → <b>Service de localisation</b> : active-le</li><li><b>Sites Safari</b> → <b>Lorsque l'app est active</b></li><li>Reviens ici et touche <b>3️⃣</b></li></ol>"
       : "<ol><li>Active la <b>Position</b> du téléphone</li><li>Touche le cadenas 🔒 près de l'adresse → <b>Autorisations</b> → <b>Position</b> → <b>Autoriser</b></li><li>Reviens ici et touche <b>3️⃣</b></li></ol>"));
   }, { timeout: 10000, maximumAge: 60000 });
+}
+// voix du telephone (gratuite) : le conducteur n'a pas besoin de lire
+var derniereVoix = 0;
+function dire(t) {
+  if (!window.speechSynthesis) { return; }
+  var u = new SpeechSynthesisUtterance(t); u.lang = "fr-FR"; speechSynthesis.speak(u);
 }
 function direGps(h) { var z = document.getElementById('gps'); z.innerHTML = h; z.style.display = h ? "block" : "none"; }
 function partir(dest, couleur) {
@@ -443,6 +453,7 @@ function partir(dest, couleur) {
 }
 try { document.getElementById("couleur").value = localStorage.getItem("follow_couleur") || ""; } catch (e) {}
 function quitter() {
+  if (window.speechSynthesis) { speechSynthesis.cancel(); }
   if (chemin) { chemin.remove(); chemin = null; }
   direChemin(""); cheminDemande = 0;
   document.body.classList.remove('route');
