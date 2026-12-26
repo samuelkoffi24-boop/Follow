@@ -459,12 +459,17 @@ function rejoindre() {
   bouton.disabled = true;
   if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); }
   derniereVoix = 0;
-  dire("Suis la voiture qui va dans ta direction.");
+  // dite 3 fois, a 15 secondes d'intervalle
+  var phrase = "Suis la voiture qui va dans ta direction.";
+  arreterRappels();
+  dire(phrase);
+  rappels = [15000, 30000].map(function(t) { return setTimeout(function() { dire(phrase); }, t); });
   direGps("📍 Ton téléphone demande ta position : touche <b>Autoriser</b>.");
   function ok() { bouton.disabled = false; direGps(""); partir(dest, couleur); }
   navigator.geolocation.getCurrentPosition(ok, function(e) {
     if (e.code != 1) { ok(); return; }
     bouton.disabled = false;
+    arreterRappels();
     var ios = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
     direGps("<b>📍 La localisation est bloquée.</b> Follow en a besoin." + (ios
       ? "<ol><li>Ouvre <b>Réglages</b> du téléphone</li><li><b>Confidentialité et sécurité</b> → <b>Service de localisation</b> : active-le</li><li><b>Sites Safari</b> → <b>Lorsque l'app est active</b></li><li>Reviens ici et touche <b>3️⃣</b></li></ol>"
@@ -472,7 +477,8 @@ function rejoindre() {
   }, { timeout: 10000, maximumAge: 60000 });
 }
 // voix du telephone (gratuite) : le conducteur n'a pas besoin de lire
-var derniereVoix = 0;
+var derniereVoix = 0, rappels = [];
+function arreterRappels() { rappels.forEach(clearTimeout); rappels = []; }
 function dire(t) {
   if (!window.speechSynthesis) { return; }
   var u = new SpeechSynthesisUtterance(t); u.lang = "fr-FR"; speechSynthesis.speak(u);
@@ -510,6 +516,7 @@ function partir(dest, couleur) {
 }
 try { document.getElementById("couleur").value = localStorage.getItem("follow_couleur") || ""; } catch (e) {}
 function quitter() {
+  arreterRappels();
   if (window.speechSynthesis) { speechSynthesis.cancel(); }
   if (chemin) { chemin.remove(); chemin = null; }
   direChemin(""); cheminDemande = 0;
