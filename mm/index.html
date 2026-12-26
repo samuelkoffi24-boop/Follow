@@ -36,6 +36,8 @@ body{padding-bottom:92px}
 #guide button{display:block;width:100%;max-width:570px;margin:auto;background:var(--v);border-color:var(--v);color:#fff;font-size:20px;font-weight:700;padding:14px}
 .pas{text-align:center;color:var(--mute);font-size:15px}.pas b{color:var(--v)}
 .champ input{display:block;width:100%}
+select.lieu{border:2px solid var(--v);color:var(--v);font-weight:700;border-radius:999px;padding:8px 34px 8px 14px;cursor:pointer;-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M1 1l6 7 6-7' fill='none' stroke='%237a4fd6' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 12px center}
+select.haut{display:block;width:100%;font-size:20px;padding:13px 40px 13px 16px}
 </style>
 </head>
 <body>
@@ -120,7 +122,7 @@ for(const t of ["N","F"]){
 return{L,tot,need}}
 function sortir(i,q){i.kg=Math.round((i.kg-q)*1000)/1000;if(i.kg<.001)S.items=S.items.filter(x=>x!==i)}
 const A={
-commune(v){S.commune=v.trim().slice(0,40)},
+commune(v){if(v==="__autre"){v=prompt("Écris le nom de ta commune ou ville")||"";if(!v.trim())return}S.commune=v.trim().slice(0,40)},
 unlock(){const c=document.getElementById("pin").value.trim();if(!/^\d{4}$/.test(c))return toast("Le code a 4 chiffres.");
  if(!S.cfg.pin)S.cfg.pin=c;if(c!==S.cfg.pin)return toast("Code faux.");open=true},
 addprix(){const c=document.getElementById("lc").value.trim(),id=document.getElementById("lp").value,v=parseFloat(document.getElementById("lv").value.replace(",","."));
@@ -175,10 +177,11 @@ const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}
 const coffres=()=>"<h2>Les coffres</h2>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
  return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(S.cfg.coffre[t])}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const V={
-catalogue(){return etapes(1)+`<label>Ma commune ou ma ville <input data-c="commune" list="coms" value="${esc(S.commune)}" placeholder="Écris son nom"></label>${coms()}`+P.map(p=>`<div class="c"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
-<div><b id="v_${p.id}">${F(prix(p,"commune"))}</b> <span class="m" id="z_${p.id}">/ ${un(p)} · ma commune</span></div>
+catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<label><b>👇 Touche pour choisir ta commune</b><select class="lieu haut" data-c="commune">${S.commune?"":'<option value="" selected>📍 Choisir ici</option>'}${v.map(n=>`<option value="${esc(n)}" ${n===S.commune?"selected":""}>📍 ${esc(n)}</option>`).join("")}<option value="__autre">✏️ Autre nom…</option></select></label>`+P.map(p=>`<div class="c"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
+<div><b id="v_${p.id}">${F(prix(p,"commune"))}</b> <span class="m">/ ${un(p)}</span></div>
+<div class="row"><select class="lieu" id="n_${p.id}" aria-label="Lieu de livraison"><option value="commune">📍 ${esc(S.commune||"Ma commune")}</option><option value="ville">🏙️ Toute la ville</option><option value="pays">🇨🇮 Tout le pays</option></select></div>
 <div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="q_${p.id}" inputmode="decimal" size="4" value="1"></label>${btn("buy",p.id,"Ajouter au panier")}</div>
-<details id="d_${p.id}"><summary>Détails et autres prix</summary><label>Prix <select id="n_${p.id}">${Object.keys(NIV).map(n=>`<option value="${n}">${NIV[n]} : ${F(prix(p,n))}</option>`).join("")}</select></label><div class="m">${p.i}<br>Reste dans le coffre : ${S.cfg.fam[p.f].mois} mois, puis frais pour continuer<br>Places sur 16 : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")},
+<details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>Reste dans le coffre : ${S.cfg.fam[p.f].mois} mois, puis frais pour continuer<br>Places sur 16 : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")},
 panier(){const f=facture();
  const art=S.cart.length||S.agr.N||S.agr.F?`<div class="c">${S.cart.map(c=>`<div class="row"><span>${prod(c.pid).n} : ${Q(prod(c.pid),c.kg)}</span>${btn("del",c.k,"Retirer")}</div>`).join("")}${S.agr.N||S.agr.F?`<div class="row"><span>Places en plus demandées</span>${btn("delagr","","Annuler")}</div>`:""}</div>`:"<p>Aucun produit dans le panier.</p>";
  const coord=S.cart.length?`<div class="c champ"><b>Où te livrer ?</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}<div class="m">Essai : reste sur ce téléphone.</div></div>`:"";
@@ -236,7 +239,7 @@ function ajoutPhoto(id,file){const u=URL.createObjectURL(file),im=new Image();
 document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cl;if(k){S.client[k]=e.target.value.slice(0,60);save();guide()}});
 document.addEventListener("change",e=>{if(e.target.dataset.f){const f=e.target.files[0];if(f)ajoutPhoto(e.target.dataset.f,f);return}
 const c=e.target.dataset.c,n=e.target.dataset.n,tx=e.target.dataset.t;
- if(e.target.id.startsWith("n_")){const id=e.target.id.slice(2),v=e.target.value;document.getElementById("v_"+id).textContent=F(prix(prod(id),v));document.getElementById("z_"+id).textContent="/ "+un(prod(id))+" · "+NIV[v].toLowerCase()}
+ if(e.target.id.startsWith("n_")){const id=e.target.id.slice(2),v=e.target.value;document.getElementById("v_"+id).textContent=F(prix(prod(id),v))}
  if(tx){const [a,id]=tx.split(".");S.cfg[a][id]=e.target.value.trim().slice(0,40);save()}
  if(c){A[c](e.target.value,e.target.dataset.t2);render()}
  if(n){const v=parseFloat(e.target.value.replace(",",".")),k=n.split("."),last=k.pop(),o=k.reduce((o,x)=>o[x],S.cfg);
