@@ -132,12 +132,13 @@ const L=[];let tot=0;
 const add=(txt,m)=>{L.push([txt,m]);tot+=m};
 for(const c of S.cart)add(prod(c.pid).n+" — "+Q(prod(c.pid),c.kg)+" (prix "+NIV[c.niv].toLowerCase()+")",c.pu*c.kg);
 const need={},deux=["N","F"].every(t=>S.cof[t]||S.mo[t]||S.cart.some(c=>type(prod(c.pid))===t));
+const duo=["N","F"].every(t=>!S.cof[t]&&S.mo[t]===12);
 for(const t of ["N","F"]){
  const pt=S.cart.filter(c=>type(prod(c.pid))===t).reduce((a,c)=>a+pts(poids(prod(c.pid),c.kg)),0),has=S.cof[t];
  const req=pt>0;let m=has?0:(S.mo[t]||(req?1:0));
  if(!req&&!S.agr[t]&&!m)continue;
  const extra=Math.max(S.agr[t],Math.ceil((used(t)+pt-cap(t))/8),0);
- if(!has){const u=S.cfg.coffre[t]-(deux?S.cfg.remise:0);add(TN[t]+" (16 places) × "+m+" mois"+(m===12?" (−15 %)":""),u*m*AN(m))}
+ if(!has){const u=S.cfg.coffre[t]-(deux&&!duo?S.cfg.remise:0);add(TN[t]+" (16 places) × "+m+" mois"+(duo?" (−20 %)":m===12?" (−15 %)":""),u*m*(duo?.8:AN(m)))}
  else m=Math.max(1,Math.ceil((has.fin-now())/(31*DAY)));
  if(extra)add("+"+extra*8+" places "+TN[t]+" × "+m+" mois",extra*S.cfg.plus*m);
  need[t]={extra,m}}
@@ -167,6 +168,7 @@ pay(){for(const t of ["N","F"])if(late(t)&&S.cart.some(c=>type(prod(c.pid))===t)
  for(const t in f.need){if(!S.cof[t])S.cof[t]={plus:0,fin:addM(now(),f.need[t].m)};S.cof[t].plus+=f.need[t].extra}
  for(const c of S.cart){const p=prod(c.pid);S.items.push({k:S.n++,pid:c.pid,kg:c.kg,pu:c.pu,niv:c.niv,com:c.com,du:addM(now(),S.cfg.fam[p.f].mois)})}
  recu(f.L.map(l=>l[0]).join(" ; "),f.tot);S.cart=[];S.agr={N:0,F:0};S.mo={N:0,F:0};S.voirRecu=true;toast("Payé ✅ Regarde ton reçu.");go("coffre")},
+renew2(){let m=0,fin=[];for(const t of ["N","F"]){const c=S.cof[t];if(!used(t))c.plus=0;m+=(S.cfg.coffre[t]*.8+c.plus*S.cfg.plus)*12;c.fin=addM(Math.max(c.fin,now()),12);fin.push(TN[t]+" jusqu'au "+date(c.fin))}recu("Les 2 coffres : 12 mois (−20 %). "+fin.join(" ; "),m);toast("Les 2 coffres sont payés ✅")},
 agr(t){S.agr[t]++;go("panier")},
 renew(t){const c=S.cof[t];if(!used(t))c.plus=0;
  const two=S.cof.N&&S.cof.F,m=((S.cfg.coffre[t]-(two?S.cfg.remise:0))*AN(S.ren[t])+c.plus*S.cfg.plus)*S.ren[t];
@@ -196,7 +198,7 @@ reset(){if(!A.sure){A.sure=1;return toast("Touche encore une fois pour tout effa
 };
 const btn=(a,v,t,cls,off)=>`<button class="${cls||""}" data-a="${a}" data-v="${esc(v)}" ${off?"disabled":""}>${t}</button>`;
 const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}" data-t2="${t}">${(zero?[0,1,2,3,6,12]:[1,2,3,6,12]).map(m=>`<option value="${m}" ${m===val?"selected":""}>${m===12?"12 (−15 %)":m||"Je n'en prends pas"}</option>`).join("")}</select></label>`;
-const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">Paie 12 mois : 15 % de moins sur le coffre.</p>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
+const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">12 mois : 15 % de moins sur un coffre, 20 % sur les deux pris ensemble.</p>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
  return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(S.cfg.coffre[t])}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const V={
 catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ton prix ▾"}</button>`+P.map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
@@ -208,7 +210,7 @@ panier(){const f=facture();
  const coord=S.cart.length?`<div class="c champ"><b>Tes informations</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}<div class="m">Essai : reste sur ce téléphone.</div></div>`:"";
  return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">❌ Plus de 7 jours de retard : ce qui est dans le coffre est perdu.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div><button id="payer" class="payer" data-a="pay">Payer ${F(f.tot)} (essai)</button>`:"")},
 coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length)return "<h2>Mon coffre</h2><p>Tu n'as pas encore de coffre. Choisis un produit dans le Catalogue : le bon coffre est ajouté tout seul au paiement.</p>";
- return etapes(3)+"<h2>Mon coffre</h2>"+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
+ return etapes(3)+"<h2>Mon coffre</h2>"+(ts.length===2?btn("renew2","","Payer les 2 coffres, 12 mois (−20 %) : "+F(["N","F"].reduce((a,t)=>a+(S.cfg.coffre[t]*.8+(used(t)?S.cof[t].plus:0)*S.cfg.plus)*12,0)),"payer"):"")+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
  return `<div class="c big"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><div class="${late(t)?"bad":"ok"}">${late(t)?"⚠️ En retard depuis le":"✅ Payé jusqu'au"} ${date(c.fin)}</div><div>${used(t)} place${used(t)>1?"s":""} utilisée${used(t)>1?"s":""} sur ${cap(t)}</div><progress max="${cap(t)}" value="${used(t)}"></progress>
  ${moisSel("ren",t,S.ren[t])}<div class="row">${btn("renew",t,"Payer le coffre")}${btn("agr",t,"+8 places")}</div></div>`+l.map(i=>{const p=prod(i.pid),r=S.cfg.fam[p.f],ok=prix(p,i.niv,i.com)<=i.pu*(1+r.sup/100),reste=Math.max(0,lim(p)-pris(p.id)),free=i.kg<=reste+1e-9;
  return `<div class="c"><details id="d_${i.k}"><summary><b>${p.e} ${p.n} : ${Q(p,i.kg)}</b> <span class="${ok?"ok":"bad"}">${ok?"🟢 Retrait possible":"Retrait en pause"}</span></summary>
