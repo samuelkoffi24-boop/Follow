@@ -233,7 +233,7 @@ function choisirLieu(){
  d.onclose=()=>d.remove();etape1();document.body.appendChild(d);d.showModal()}
 let page="catalogue",open=false,taps=[],plus=false;
 const coms=()=>`<datalist id="coms">${VILLES.map(v=>`<option value="${v}">`).join("")}</datalist>`;
-function guide(){const g=document.getElementById("guide"),n=S.cart.length;g.style.display=page==="reglages"?"none":"";
+function guide(){const g=document.getElementById("guide"),n=S.cart.length;g.style.display=page==="reglages"||(page==="catalogue"&&!S.choisi&&!n)?"none":"";
  let a='data-go="catalogue"',t="🛒 Choisir des produits";
  if(page==="panier"){const f=facture();if(f.L.length){const k=n&&manque();a=k?'data-a="suite"':'data-a="pay"';t=k?"Continuer : "+CL[k].toLowerCase()+" →":"Payer "+F(f.tot)+" (essai)"}}
  else if(n){a='data-go="panier"';t="Voir mon panier ("+n+") →"}
