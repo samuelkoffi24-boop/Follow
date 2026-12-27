@@ -84,11 +84,12 @@ const P=[
 const FAM={1:"Secs et industriels",2:"Séchés et fumés",3:"Durables frais",4:"Frais fragiles",5:"Viande, poisson frais"};
 const COMM={Cocody:1.15,Plateau:1.1,Marcory:1.05,Yopougon:1,Abobo:.93};
 const NIV={commune:"Commune",ville:"Ville",pays:"Pays"};
-const DEF={coffre:{N:500,F:1000},plus:500,remise:150,
+const AN=m=>m===12?.85:1;
+const DEF={tarif:2,coffre:{N:4550,F:6725},plus:500,remise:150,
 photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,lim:10,frais:25,mois:27},2:{sup:30,lim:5,frais:25,mois:27},3:{sup:30,lim:5,frais:20,mois:2},4:{sup:35,lim:3,frais:20,mois:1},5:{sup:35,lim:3,frais:20,mois:24}},hausse:{}};
 const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);if(s.cfg.tarif!==2){S.cfg.tarif=2;S.cfg.coffre={N:4550,F:6725}}S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
 const save=()=>{try{localStorage.setItem("mm_v1",JSON.stringify(S))}catch(e){}};
 const DAY=864e5,now=()=>Date.now()+S.days*DAY;
 const addM=(t,m)=>{const d=new Date(t),j=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(j,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
@@ -136,7 +137,7 @@ for(const t of ["N","F"]){
  const req=pt>0;let m=has?0:(S.mo[t]||(req?1:0));
  if(!req&&!S.agr[t]&&!m)continue;
  const extra=Math.max(S.agr[t],Math.ceil((used(t)+pt-cap(t))/8),0);
- if(!has){const u=S.cfg.coffre[t]-(deux?S.cfg.remise:0);add(TN[t]+" (16 places) × "+m+" mois",u*m)}
+ if(!has){const u=S.cfg.coffre[t]-(deux?S.cfg.remise:0);add(TN[t]+" (16 places) × "+m+" mois"+(m===12?" (−15 %)":""),u*m*AN(m))}
  else m=Math.max(1,Math.ceil((has.fin-now())/(31*DAY)));
  if(extra)add("+"+extra*8+" places "+TN[t]+" × "+m+" mois",extra*S.cfg.plus*m);
  need[t]={extra,m}}
@@ -168,7 +169,7 @@ pay(){for(const t of ["N","F"])if(late(t)&&S.cart.some(c=>type(prod(c.pid))===t)
  recu(f.L.map(l=>l[0]).join(" ; "),f.tot);S.cart=[];S.agr={N:0,F:0};S.mo={N:0,F:0};S.voirRecu=true;toast("Payé ✅ Regarde ton reçu.");go("coffre")},
 agr(t){S.agr[t]++;go("panier")},
 renew(t){const c=S.cof[t];if(!used(t))c.plus=0;
- const two=S.cof.N&&S.cof.F,m=(S.cfg.coffre[t]-(two?S.cfg.remise:0)+c.plus*S.cfg.plus)*S.ren[t];
+ const two=S.cof.N&&S.cof.F,m=((S.cfg.coffre[t]-(two?S.cfg.remise:0))*AN(S.ren[t])+c.plus*S.cfg.plus)*S.ren[t];
  c.fin=addM(Math.max(c.fin,now()),S.ren[t]);recu(TN[t]+" : "+S.ren[t]+" mois, payé jusqu'au "+date(c.fin),m);toast("Coffre payé ✅")},
 keep(k){const i=S.items.find(i=>i.k==k),p=prod(i.pid),r=S.cfg.fam[p.f];
  if(late(type(p)))return toast("Paie d'abord ton coffre.");
@@ -194,8 +195,8 @@ jours(n){S.days+=+n},
 reset(){if(!A.sure){A.sure=1;return toast("Touche encore une fois pour tout effacer.")}const pin=S.cfg.pin;S=fresh();S.cfg.pin=pin;A.sure=0;toast("Tout est effacé.")}
 };
 const btn=(a,v,t,cls,off)=>`<button class="${cls||""}" data-a="${a}" data-v="${esc(v)}" ${off?"disabled":""}>${t}</button>`;
-const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}" data-t2="${t}">${(zero?[0,1,2,3,6,12]:[1,2,3,6,12]).map(m=>`<option value="${m}" ${m===val?"selected":""}>${m||"Je n'en prends pas"}</option>`).join("")}</select></label>`;
-const coffres=()=>"<h2>Les coffres</h2>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
+const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}" data-t2="${t}">${(zero?[0,1,2,3,6,12]:[1,2,3,6,12]).map(m=>`<option value="${m}" ${m===val?"selected":""}>${m===12?"12 (−15 %)":m||"Je n'en prends pas"}</option>`).join("")}</select></label>`;
+const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">Paie 12 mois : 15 % de moins sur le coffre.</p>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
  return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(S.cfg.coffre[t])}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const V={
 catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ton prix ▾"}</button>`+P.map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
