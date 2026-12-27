@@ -21,7 +21,7 @@ button:disabled{opacity:.45}
 .m{color:var(--mute);font-size:15px}.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:6px 0}
 label{display:block;margin:6px 0}
-#toast{position:fixed;left:14px;right:14px;bottom:92px;max-width:570px;margin:auto;background:var(--ink);color:var(--bg);padding:12px;border-radius:12px;display:none;z-index:3}
+#toast{position:fixed;left:14px;right:14px;bottom:18px;max-width:570px;margin:auto;background:var(--ink);color:var(--bg);padding:12px;border-radius:12px;display:none;z-index:3}
 progress{width:100%;accent-color:var(--v)}
 main button,main button.p{background:var(--v);border-color:var(--v);color:#fff;font-weight:700;box-shadow:0 0 10px var(--v)}
 main button:disabled{box-shadow:none}
@@ -31,9 +31,6 @@ nav button[data-go=coffre][aria-current=page]{outline:3px solid var(--ink)}
 .photo{height:150px;border-radius:10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:56px;overflow:hidden;margin:8px 0}
 .photo img{width:100%;height:100%;object-fit:cover}.photo small{font-size:14px;color:var(--mute)}
 #logo{flex-direction:column;text-align:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-body{padding-bottom:92px}
-#guide{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
-#guide button{display:block;width:100%;max-width:570px;margin:auto;background:var(--v);border-color:var(--v);color:#fff;font-size:20px;font-weight:700;padding:14px}
 .pas{text-align:center;color:var(--mute);font-size:15px}.pas b{color:var(--v)}
 .champ input{display:block;width:100%}
 select.lieu{border:2px solid var(--v);color:var(--v);font-weight:700;border-radius:999px;padding:8px 34px 8px 14px;cursor:pointer;-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M1 1l6 7 6-7' fill='none' stroke='%237a4fd6' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 12px center}
@@ -47,6 +44,10 @@ dialog.lieux{border:0;border-radius:18px;padding:18px;width:88%;max-width:340px;
 dialog.lieux h3{margin:0 0 6px;font-size:21px}
 dialog.lieux button{display:block;width:100%;margin-top:10px;padding:13px;font-size:19px;font-weight:700;border:2px solid var(--v)}
 dialog.lieux button.x{border-color:var(--line);font-weight:400;font-size:16px}
+.cli{animation:cli 1s ease-in-out infinite;outline:4px solid #ffb300;outline-offset:2px}
+@keyframes cli{50%{outline-color:transparent;box-shadow:0 0 22px #ffb300}}
+@media (prefers-reduced-motion:reduce){.cli{animation:none}}
+main button.payer{display:block;width:100%;font-size:21px;font-weight:700;padding:16px;background:var(--v);color:#fff}
 </style>
 </head>
 <body>
@@ -57,7 +58,6 @@ dialog.lieux button.x{border-color:var(--line);font-weight:400;font-size:16px}
 <nav id="nav"></nav>
 <main id="main"></main>
 <a id="signaler" href="https://wa.me/2250703633176?text=Bonjour%2C%20un%20probl%C3%A8me%20dans%20Mm%20%3A%20" target="_blank" rel="noopener" style="display:table;margin:18px auto;padding:8px 16px;border:2px solid #5b2bbf;border-radius:999px;color:#5b2bbf;background:#fff;font-size:15px;font-weight:600;text-decoration:none">🛠️ Signaler un problème</a>
-<div id="guide"></div>
 <div id="toast" role="status"></div>
 <script>
 const P=[
@@ -142,7 +142,7 @@ buy(id){const p=prod(id),kg=parseFloat(document.getElementById("q_"+id).value.re
  if(!(kg>0&&kg<=100))return toast("Écris une quantité entre 1 et 100.");
  if(p.u&&!Number.isInteger(kg))return toast("Ce produit se vend par pièce entière.");
  if(!S.choisi)return choisirLieu();
- S.cart.push({k:S.n++,pid:id,kg,niv,com:S.commune,pu:prix(p,niv)});toast("Ajouté au panier ✅")},
+ S.cart.push({k:S.n++,pid:id,kg,niv,com:S.commune,pu:prix(p,niv)});dernier=id;toast("Ajouté au panier ✅")},
 del(k){S.cart=S.cart.filter(c=>c.k!=k)},
 mo(v,t){S.mo[t]=+v},
 ren(v,t){S.ren[t]=+v},
@@ -193,7 +193,7 @@ catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...
 panier(){const f=facture();
  const art=S.cart.length||S.agr.N||S.agr.F?`<div class="c">${S.cart.map(c=>`<div class="row"><span>${prod(c.pid).n} : ${Q(prod(c.pid),c.kg)}</span>${btn("del",c.k,"Retirer")}</div>`).join("")}${S.agr.N||S.agr.F?`<div class="row"><span>Places en plus demandées</span>${btn("delagr","","Annuler")}</div>`:""}</div>`:"<p>Aucun produit dans le panier.</p>";
  const coord=S.cart.length?`<div class="c champ"><b>Tes informations</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}<div class="m">Essai : reste sur ce téléphone.</div></div>`:"";
- return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">❌ Plus de 7 jours de retard : ce qui est dans le coffre est perdu.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div>`:"")},
+ return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">❌ Plus de 7 jours de retard : ce qui est dans le coffre est perdu.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div><button id="payer" class="payer" data-a="pay">Payer ${F(f.tot)} (essai)</button>`:"")},
 coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length)return "<h2>Mon coffre</h2><p>Tu n'as pas encore de coffre. Choisis un produit dans le Catalogue : le bon coffre est ajouté tout seul au paiement.</p>";
  return etapes(3)+"<h2>Mon coffre</h2>"+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
  return `<div class="c big"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><div class="${late(t)?"bad":"ok"}">${late(t)?"⚠️ En retard depuis le":"✅ Payé jusqu'au"} ${date(c.fin)}</div><div>${used(t)} place${used(t)>1?"s":""} utilisée${used(t)>1?"s":""} sur ${cap(t)}</div><progress max="${cap(t)}" value="${used(t)}"></progress>
@@ -233,16 +233,19 @@ function choisirLieu(){
  d.onclose=()=>d.remove();etape1();document.body.appendChild(d);d.showModal()}
 let page="catalogue",open=false,taps=[],plus=false;
 const coms=()=>`<datalist id="coms">${VILLES.map(v=>`<option value="${v}">`).join("")}</datalist>`;
-function guide(){const g=document.getElementById("guide"),n=S.cart.length;g.style.display=page==="reglages"||(page==="catalogue"&&!S.choisi&&!n)?"none":"";
- let a='data-go="catalogue"',t="🛒 Choisir des produits";
- if(page==="panier"){const f=facture();if(f.L.length){const k=n&&manque();a=k?'data-a="suite"':'data-a="pay"';t=k?"Continuer : "+CL[k].toLowerCase()+" →":"Payer "+F(f.tot)+" (essai)"}}
- else if(n){a='data-go="panier"';t="Voir mon panier ("+n+") →"}
- else if(page==="catalogue"){a=S.choisi?'data-a="aide1"':'data-lieu="1"';t=S.choisi?"👆 Choisis un produit":"👇 Choisis ton prix"}
- g.innerHTML=`<button ${a}>${t}</button>`}
+let dernier=null;
+function clignote(){
+ document.querySelectorAll(".cli").forEach(e=>e.classList.remove("cli"));
+ const on=s=>{const e=document.querySelector(s);if(e)e.classList.add("cli")};
+ if(page==="catalogue"&&!S.choisi)return on("button.ou");
+ if(page==="panier"){if(!facture().L.length)return on("nav button[data-go=catalogue]");const k=S.cart.length&&manque();return on(k?"#cl_"+k:"#payer")}
+ if(S.cart.length){on("nav button[data-go=panier]");on("#vers_panier")}}
 function render(){pertes();save();
  document.getElementById("nav").innerHTML=Object.keys(NAV).map(k=>`<button data-go="${k}" ${k===page?'aria-current="page"':""}>${k==="coffre"?"🔒 ":""}${NAV[k]}${k==="panier"&&S.cart.length?" ("+S.cart.length+")":""}</button>`).join("")+`<button data-plus="1" aria-expanded="${plus}">Plus ▾</button>`+(plus?[["regles","Règles"],["aide","Aide"]].map(([k,n])=>`<button data-go="${k}" ${k===page?'aria-current="page"':""}>${n}</button>`).join(""):"");
  const ouverts=[...document.querySelectorAll("#main details[open]")].map(d=>d.id);
- document.getElementById("main").innerHTML=V[page]();ouverts.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});guide()}
+ document.getElementById("main").innerHTML=V[page]();ouverts.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
+ if(page==="catalogue"&&S.cart.length){const q=document.getElementById("q_"+dernier);if(q)q.closest(".row").insertAdjacentHTML("afterend",`<button id="vers_panier" class="payer" data-go="panier">🛒 Voir mon panier (${S.cart.length})</button>`)}
+ clignote()}
 function go(p){if(p!=="reglages")open=false;page=V.hasOwnProperty(p)?p:"catalogue";try{history.replaceState(null,"","#"+page)}catch(e){}render();scrollTo(0,0)}
 document.getElementById("logo").addEventListener("click",()=>{const t=Date.now();taps=taps.filter(x=>t-x<3000);taps.push(t);if(taps.length>=5){taps=[];go("reglages")}});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
@@ -259,7 +262,7 @@ function ajoutPhoto(id,file){const u=URL.createObjectURL(file),im=new Image();
   const old=S.cfg.photo[id];S.cfg.photo[id]=c.toDataURL("image/jpeg",.7);
   try{localStorage.setItem("mm_v1",JSON.stringify(S));toast("Photo ajoutée ✅")}catch(e){if(old)S.cfg.photo[id]=old;else delete S.cfg.photo[id];toast("La photo ne peut pas être enregistrée.")}render()};
  im.onerror=()=>toast("Image non acceptée.");im.src=u}
-document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cl;if(k){S.client[k]=e.target.value.slice(0,60);save();guide()}});
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cl;if(k){S.client[k]=e.target.value.slice(0,60);save();clignote()}});
 document.addEventListener("change",e=>{if(e.target.dataset.f){const f=e.target.files[0];if(f)ajoutPhoto(e.target.dataset.f,f);return}
 const c=e.target.dataset.c,n=e.target.dataset.n,tx=e.target.dataset.t;
  if(tx){const [a,id]=tx.split(".");S.cfg[a][id]=e.target.value.trim().slice(0,40);save()}
