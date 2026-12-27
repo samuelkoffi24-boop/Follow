@@ -85,11 +85,11 @@ const FAM={1:"Secs et industriels",2:"Séchés et fumés",3:"Durables frais",4:"
 const COMM={Cocody:1.15,Plateau:1.1,Marcory:1.05,Yopougon:1,Abobo:.93};
 const NIV={commune:"Commune",ville:"Ville",pays:"Pays"};
 const AN=m=>m===12?.85:1;
-const DEF={tarif:3,coffre:{N:4550,F:6725},plus:1000,remise:150,seau:{},
+const DEF={tarif:3,coffre:{N:4550,F:6725},plus:1000,remise:150,seau:{poisec:2,poulet:3},
 photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,lim:10,frais:25,mois:27},2:{sup:30,lim:5,frais:25,mois:27},3:{sup:30,lim:5,frais:20,mois:2},4:{sup:35,lim:3,frais:20,mois:1},5:{sup:35,lim:3,frais:20,mois:24}},hausse:{}};
 const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);if(!(s.cfg.tarif>=3)){if(s.cfg.tarif!==2)S.cfg.coffre={N:4550,F:6725};S.cfg.plus=1000;S.cfg.tarif=3}S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);if(!(s.cfg.tarif>=3)){if(s.cfg.tarif!==2)S.cfg.coffre={N:4550,F:6725};S.cfg.plus=1000;S.cfg.tarif=3}S.cfg.seau=Object.assign({},DEF.seau,s.cfg.seau);S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
 const save=()=>{try{localStorage.setItem("mm_v1",JSON.stringify(S))}catch(e){}};
 const DAY=864e5,now=()=>Date.now()+S.days*DAY;
 const addM=(t,m)=>{const d=new Date(t),j=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(j,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
