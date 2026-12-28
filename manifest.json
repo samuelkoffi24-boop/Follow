@@ -1,6 +1,6 @@
 {
- "name": "Follow",
- "short_name": "Follow",
+ "name": "Tfluid",
+ "short_name": "Tfluid",
  "start_url": "./",
  "display": "standalone",
  "background_color": "#f2f2f2",

@@ -7,12 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Follow : suis la voiture qui va dans ta direction</title>
+<title>Tfluid : suis la voiture qui va dans ta direction</title>
 <meta name="google-site-verification" content="kp_H3NSIqIpFC4Jxekfd1pgX0LR2S4HpEIzxV9wxB6g" />
-<meta name="apple-mobile-web-app-title" content="Follow">
-<meta name="description" content="Follow est une application gratuite pour les conducteurs : dans les embouteillages, suis la voiture devant toi qui va dans la même direction. Sans Play Store ni App Store.">
-<meta property="og:title" content="Follow : suis la voiture qui va dans ta direction">
-<meta property="og:description" content="Follow est une application gratuite pour les conducteurs : dans les embouteillages, suis la voiture devant toi qui va dans la même direction. Sans Play Store ni App Store.">
+<meta name="apple-mobile-web-app-title" content="Tfluid">
+<meta name="description" content="Tfluid est une application gratuite pour les conducteurs : dans les embouteillages, suis la voiture devant toi qui va dans la même direction. Sans Play Store ni App Store.">
+<meta property="og:title" content="Tfluid : suis la voiture qui va dans ta direction">
+<meta property="og:description" content="Tfluid est une application gratuite pour les conducteurs : dans les embouteillages, suis la voiture devant toi qui va dans la même direction. Sans Play Store ni App Store.">
 <meta property="og:image" content="https://samuelkoffi24-boop.github.io/Follow/icon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
@@ -77,7 +77,7 @@ voir();if(PUBS.length>1)setInterval(voir,8000);
   <polygon points="110,40 140,40 125,12" fill="green"/>
   <polygon points="135,135 152,135 152,105 162,105 143,82 125,105 135,105" fill="#f2c200"/>
 </svg>
-<h1>Follow</h1>
+<h1>Tfluid</h1>
 <p>1️⃣ Où vas-tu ?</p>
 <input id="destination" maxlength="60" placeholder="Exemple : Cocody attoban">
 <select id="couleur"><option value="">2️⃣ Couleur de ta voiture ?</option><option value="rouge">Rouge</option><option value="bleue">Bleue</option><option value="noire">Noire</option><option value="blanche">Blanche</option><option value="grise">Grise</option><option value="jaune">Jaune</option><option value="verte">Verte</option><option value="orange">Orange</option><option value="marron">Marron</option></select>
@@ -91,21 +91,21 @@ voir();if(PUBS.length>1)setInterval(voir,8000);
 <div id="train"></div>
 <button id="autre" onclick="autreVoiture()">🔄 CHANGER DE TRAIN</button>
 <button id="quitter" onclick="quitter()">✅ QUITTER L'APPLICATION</button>
-<p id="regle"><b>Un vrai feu ou un policier passe toujours en premier. S'il n'y en a pas, utilise les feux de Follow, et avance seulement si la voie est libre.</b></p>
-<button id="partager" onclick="partager()">📤 PARTAGER FOLLOW</button>
+<p id="regle"><b>Un vrai feu ou un policier passe toujours en premier. S'il n'y en a pas, utilise les feux de Tfluid, et avance seulement si la voie est libre.</b></p>
+<button id="partager" onclick="partager()">📤 PARTAGER TFLUID</button>
 <p id="infoPartage" style="font-weight:bold;word-break:break-all"></p>
 <details id="savoir">
 <summary>ℹ️ En savoir plus</summary>
-<p>Follow est une application gratuite pour les conducteurs : dans les embouteillages, suis la voiture devant toi qui va dans la même direction. Sans Play Store ni App Store.</p>
+<p>Tfluid est une application gratuite pour les conducteurs : dans les embouteillages, suis la voiture devant toi qui va dans la même direction. Sans Play Store ni App Store.</p>
 <p><b>Version d'essai :</b> les feux sont en test. Regarde toujours la route avant d'avancer. Utilise le téléphone à l'arrêt, ou demande à un passager.</p>
-<p>Quand il n'y a ni vrai feu ni policier, les feux de Follow aident à passer dans l'embouteillage.</p>
-<p>Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Follow. Pas ton nom. La carte vient d'OpenStreetMap. Pour dessiner ton chemin, ta position de départ et ta destination sont envoyées à Geoapify.</p>
+<p>Quand il n'y a ni vrai feu ni policier, les feux de Tfluid aident à passer dans l'embouteillage.</p>
+<p>Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Tfluid. Pas ton nom. La carte vient d'OpenStreetMap. Pour dessiner ton chemin, ta position de départ et ta destination sont envoyées à Geoapify.</p>
 <p style="font-size:13px">Cette application utilise des cookies et Google Analytics pour mesurer son utilisation.</p>
-<p style="color:#666;font-size:13px">© 2026 Follow. Tous droits réservés.</p>
+<p style="color:#666;font-size:13px">© 2026 Tfluid. Tous droits réservés.</p>
 </details>
-<a id="signaler" href="https://wa.me/2250703633176?text=Bonjour%2C%20un%20probl%C3%A8me%20dans%20Follow%20%3A%20" target="_blank" rel="noopener" style="display:table;margin:18px auto;padding:8px 16px;border:2px solid #1f6b18;border-radius:999px;color:#1f6b18;background:#fff;font-size:15px;font-weight:600;text-decoration:none">🛠️ Signaler un problème</a>
-<a id="pub_reserver" href="https://wa.me/2250703633176?text=Bonjour%2C%20je%20veux%20mettre%20ma%20publicit%C3%A9%20sur%20Follow.%0AMon%20pays%20%3A%20" target="_blank" rel="noopener" style="display:table;margin:14px auto;color:#555;font-size:14px">📢 Faire votre publicité</a>
-<p id="signature">Follow, créé par Enfant du Monde</p>
+<a id="signaler" href="https://wa.me/2250703633176?text=Bonjour%2C%20un%20probl%C3%A8me%20dans%20Tfluid%20%3A%20" target="_blank" rel="noopener" style="display:table;margin:18px auto;padding:8px 16px;border:2px solid #1f6b18;border-radius:999px;color:#1f6b18;background:#fff;font-size:15px;font-weight:600;text-decoration:none">🛠️ Signaler un problème</a>
+<a id="pub_reserver" href="https://wa.me/2250703633176?text=Bonjour%2C%20je%20veux%20mettre%20ma%20publicit%C3%A9%20sur%20Tfluid.%0AMon%20pays%20%3A%20" target="_blank" rel="noopener" style="display:table;margin:14px auto;color:#555;font-size:14px">📢 Faire votre publicité</a>
+<p id="signature">Tfluid, créé par Enfant du Monde</p>
 
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -120,7 +120,7 @@ function partager() {
     navigator.clipboard.writeText(LIEN).then(function() { info.textContent = "✅ Lien copié. Colle-le dans ton message."; }, montrer);
   }
   if (navigator.share) {
-    navigator.share({ title: "Follow", text: "Rejoins-moi sur Follow", url: LIEN }).catch(function(e) { if (e.name != "AbortError") { copier(); } });
+    navigator.share({ title: "Tfluid", text: "Rejoins-moi sur Tfluid", url: LIEN }).catch(function(e) { if (e.name != "AbortError") { copier(); } });
   } else { copier(); }
 }
 var base = null;
@@ -213,7 +213,7 @@ function surPosition(p) {
   afficher();
 }
 function surErreurGps(e) {
-  erreurGps = e.code == 1 ? "Autorise la localisation pour Follow dans les réglages du téléphone." : "Position GPS introuvable pour l'instant.";
+  erreurGps = e.code == 1 ? "Autorise la localisation pour Tfluid dans les réglages du téléphone." : "Position GPS introuvable pour l'instant.";
   afficher();
 }
 function voitureDevant() {
@@ -437,7 +437,7 @@ function afficher() {
   if (!connecte) { message("Connexion en cours..."); return; }
   if (erreurGps) { message(erreurGps); return; }
   if (!pos) { message("Recherche de ta position GPS..."); return; }
-  if (cap === null) { message("Avance un peu pour que Follow trouve ta direction."); return; }
+  if (cap === null) { message("Avance un peu pour que Tfluid trouve ta direction."); return; }
   zone.textContent = "";
   if (!v) {
     zone.appendChild(carte("Aucune voiture à suivre devant toi pour l'instant.", "wagon"));
@@ -479,7 +479,7 @@ function rejoindre() {
     bouton.disabled = false;
     arreterRappels();
     var ios = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
-    direGps("<b>📍 La localisation est bloquée.</b> Follow en a besoin." + (ios
+    direGps("<b>📍 La localisation est bloquée.</b> Tfluid en a besoin." + (ios
       ? "<ol><li>Ouvre <b>Réglages</b> du téléphone</li><li><b>Confidentialité et sécurité</b> → <b>Service de localisation</b> : active-le</li><li><b>Sites Safari</b> → <b>Lorsque l'app est active</b></li><li>Reviens ici et touche <b>3️⃣</b></li></ol>"
       : "<ol><li>Active la <b>Position</b> du téléphone</li><li>Touche le cadenas 🔒 près de l'adresse → <b>Autorisations</b> → <b>Position</b> → <b>Autoriser</b></li><li>Reviens ici et touche <b>3️⃣</b></li></ol>"));
   }, { timeout: 10000, maximumAge: 60000 });
@@ -578,7 +578,7 @@ if(!/github\.io$/.test(location.hostname))return;
 window.dataLayer=window.dataLayer||[];
 function g(){dataLayer.push(arguments)}
 g("js",new Date());
-g("config","G-K1Y1DK7S3S",{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_title:"Follow"});
+g("config","G-K1Y1DK7S3S",{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_title:"Tfluid"});
 var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-K1Y1DK7S3S";document.head.appendChild(s);
 function envoyer(n){g("event",("follow_"+n).replace(/[^a-z0-9_]/gi,"_").slice(0,40))}
 document.addEventListener("click",function(e){
