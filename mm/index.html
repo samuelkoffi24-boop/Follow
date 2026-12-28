@@ -141,7 +141,7 @@ function prendre(l,somme){const tot=l.reduce((a,i)=>a+i.kg*i.pu,0),f=Math.min(1,
  for(const i of l.slice().sort((a,b)=>!!prod(a.pid).u-!!prod(b.pid).u))if(reste>.5&&S.items.includes(i))oter(i,prod(i.pid).u?Math.ceil(reste/i.pu):Math.ceil(reste/i.pu*100)/100);
  return Object.entries(txt).map(([id,q])=>prod(id).n+" "+Q(prod(id),Math.round(q*100)/100)).join(", ")}
 // envoi des commandes au responsable (base en ligne : écriture seule pour les clients)
-const FB={apiKey:"AIzaSyDNkUork3SnTx3SrpiHnhIDjGeA8-h9g3Y",authDomain:"follow-392fa.firebaseapp.com",databaseURL:"https://follow-392fa-default-rtdb.europe-west1.firebasedatabase.app",projectId:"follow-392fa",appId:"1:1081756831173:web:8a56c6fe22d369456c0fac"};
+const FB={apiKey:"AIzaSyCfivo57rCLsmTDXTtEbKOpGPR_Y7TTr10",authDomain:"mmmm-631e3.firebaseapp.com",databaseURL:"https://mmmm-631e3-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mmmm-631e3",appId:"1:1089490453774:web:78ff31dde62889e923035f"};
 let fbPret=null;const enCours=new Set();
 const script=u=>new Promise((ok,ko)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=()=>{e.remove();ko()};document.head.appendChild(e)});
 function enLigne(){return fbPret=fbPret||(async()=>{for(const m of ["app","auth","database"])await script("https://www.gstatic.com/firebasejs/13.5.1/firebase-"+m+"-compat.js");
