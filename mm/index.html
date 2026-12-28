@@ -74,22 +74,22 @@ html.fil main button.ou{position:sticky;top:6px;z-index:1;margin:6px 0}
 <script>
 const P=[
 {id:"riz",n:"Riz",lim:10,e:"🍚",f:1,px:700,i:"Riz blanc. Garder au sec."},
-{id:"poisec",n:"Poisson fumé",lim:5,e:"🐠",f:2,px:3500,i:"Poisson fumé, bien sec."},
+{id:"poisec",n:"Poisson fumé",lim:2,e:"🐠",f:2,px:3500,i:"Poisson fumé, bien sec."},
 {id:"igname",n:"Igname",lim:5,e:"🍠",f:3,px:600,i:"Garder à l'ombre, dans un endroit aéré."},
 {id:"tomate",n:"Tomates",lim:3,e:"🍅",f:4,px:800,pc:13,i:"Fragile : va au frigo."},
 {id:"viande",n:"Viande",e:"🥩",f:5,px:3000,i:"Frigo obligatoire.",lim:3},
-{id:"sardine",n:"Boîte de sardines",e:"🥫",f:1,px:400,u:"p",w:.125,lim:4,i:"Boîte fermée."},
-{id:"oeuf",n:"Œufs",e:"🥚",f:5,px:100,u:"p",w:.06,lim:6,i:"Frigo."},
-{id:"poulet",n:"Poulet entier",e:"🍗",f:5,px:3500,u:"p",w:1.5,lim:1,i:"Entier : on ne le coupe pas."}];
+{id:"sardine",n:"Boîte de sardines",e:"🥫",f:1,px:400,u:"p",w:.125,lim:6,i:"Boîte fermée."},
+{id:"oeuf",n:"Œufs",e:"🥚",f:5,px:100,u:"p",w:.06,lim:10,i:"Frigo."},
+{id:"poulet",n:"Poulet entier",e:"🍗",f:5,px:3500,u:"p",w:1,lim:2,i:"Entier, environ 900 g à 1 kg : on ne le coupe pas."}];
 const FAM={1:"Secs et industriels",2:"Séchés et fumés",3:"Durables frais",4:"Frais fragiles",5:"Viande, poisson frais"};
 const COMM={Cocody:1.15,Plateau:1.1,Marcory:1.05,Yopougon:1,Abobo:.93};
 const NIV={commune:"Commune",ville:"Ville",pays:"Pays"};
 const AN=m=>m===12?.85:1;
-const DEF={tarif:3,coffre:{N:4550,F:6725},plus:1000,remise:150,seau:{poisec:2,poulet:3},
-photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,lim:10,frais:25,mois:27},2:{sup:30,lim:5,frais:25,mois:27},3:{sup:30,lim:5,frais:20,mois:2},4:{sup:35,lim:3,frais:20,mois:1},5:{sup:35,lim:3,frais:20,mois:24}},hausse:{}};
-const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
+const DEF={tarif:5,coffre:{N:5550,F:7725},plus:1000,remise:0,seau:{poisec:2,poulet:3},
+photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,frais:30,mois:24},2:{sup:30,frais:7,mois:3},3:{sup:30,frais:10,mois:3},4:{sup:35,frais:0,mois:0},5:{sup:35,frais:15,mois:6}},hausse:{}};
+const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],achats:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);if(!(s.cfg.tarif>=3)){if(s.cfg.tarif!==2)S.cfg.coffre={N:4550,F:6725};S.cfg.plus=1000;S.cfg.tarif=3}S.cfg.seau=Object.assign({},DEF.seau,s.cfg.seau);S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);S.cfg.seau=Object.assign({},DEF.seau,s.cfg.seau);if(!(s.cfg.tarif>=5)){Object.assign(S.cfg,{coffre:{...DEF.coffre},plus:DEF.plus,remise:0,lim:{},fam:JSON.parse(JSON.stringify(DEF.fam)),tarif:5});S.items.forEach(x=>{if(!x.t)x.t=Date.now()+(S.days||0)*864e5})}S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
 const save=()=>{try{localStorage.setItem("mm_v1",JSON.stringify(S))}catch(e){}};
 const DAY=864e5,now=()=>Date.now()+S.days*DAY;
 const addM=(t,m)=>{const d=new Date(t),j=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(j,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
@@ -109,14 +109,21 @@ const base=p=>S.cfg.px[p.id]||p.px;
 function prix(p,niv,com=S.commune){const ex=niv==="commune"&&(S.cfg.loc[norm(com)]||{})[p.id];
  const v=(ex||base(p)*coef(com))*{commune:1,ville:1.05,pays:1.1}[niv];return Math.round(v*(1+(S.cfg.hausse[p.id]||0)/100)/5)*5}
 const VILLES=["Abobo","Adjamé","Anyama","Attécoubé","Bingerville","Cocody","Koumassi","Marcory","Plateau","Port-Bouët","Songon","Treichville","Yopougon","Abengourou","Aboisso","Adzopé","Agboville","Bondoukou","Bouaflé","Bouaké","Bouna","Boundiali","Dabou","Daloa","Danané","Dimbokro","Divo","Duékoué","Ferkessédougou","Gagnoa","Grand-Bassam","Guiglo","Issia","Katiola","Korhogo","Man","Odienné","Oumé","San-Pédro","Sassandra","Séguéla","Sinfra","Soubré","Tiassalé","Touba","Toumodi","Yamoussoukro"];
+const MOIS={riz:30,sardine:18,poisec:6,igname:15,viande:10,poulet:6,oeuf:30},ACHAT={tomate:[5,7],oeuf:[30,30]};
+const sansLim=p=>p.id==="tomate";
+const regle=p=>p.id==="oeuf"?{sup:S.cfg.fam[5].sup,frais:0,mois:0}:S.cfg.fam[p.f];
+const maxi=(p,t)=>p.id==="oeuf"?addM(t,1):p.f===4?t+7*DAY:p.f===2?addM(t,6):p.f===3?addM(t,4):p.f===5?addM(t,12):Infinity;
+const echeance=(p,t)=>regle(p).frais?Math.min(addM(t,regle(p).mois),maxi(p,t)):maxi(p,t);
+const fini=i=>i.du>=maxi(prod(i.pid),i.t);
+const sorti=(pid,j)=>S.recus.filter(x=>x.pid===pid&&now()-x.t<j*DAY).reduce((a,x)=>a+x.kg,0);
+const gratuit=p=>sansLim(p)?Infinity:Math.max(0,Math.min(lim(p)-sorti(p.id,7),(MOIS[p.id]??Infinity)-sorti(p.id,30)));
 const lim=p=>S.cfg.lim[p.id]??p.lim,poids=(p,q)=>q*(p.w||1),Q=(p,n)=>p.u?n+(n>1?" pièces":" pièce"):K(n),un=p=>p.u?"pièce":"kg";
 const places=p=>p.u?[1,10,30].map(n=>n+(n>1?" pièces : ":" pièce : ")+nb(pl(p,n))).join(" · "):"1 kg : "+nb(pl(p,1))+" · 5 kg : "+nb(pl(p,5));
-const photo=p=>`<div class="photo">${S.cfg.photo[p.id]?`<img src="${esc(S.cfg.photo[p.id])}" alt="${esc(p.n)}">`:`${p.e}<small>Photo à ajouter</small>`}</div>`;
+const photo=p=>`<div class="photo">${S.cfg.photo[p.id]?`<img src="${esc(S.cfg.photo[p.id])}" alt="${esc(p.n)}">`:`${p.e}<small>Photo à ajouter</small>`}${S.cfg.photo[p.id]?"<small>Photo d'exemple</small>":""}</div>`;
 const zone=(niv,com)=>({commune:"seulement à "+esc(com||"ta commune"),ville:"seulement dans la ville de "+esc(com||"ton choix"),pays:"dans tout le pays"})[niv];
 const used=t=>S.items.filter(i=>type(prod(i.pid))===t).reduce((a,i)=>a+pl(prod(i.pid),i.kg),0);
 const cap=t=>BASE[t]+BLOC*(S.cof[t]?S.cof[t].plus:0);
 const late=t=>S.cof[t]&&now()>S.cof[t].fin;
-const pris=pid=>S.recus.filter(r=>r.pid===pid&&now()-r.t<7*DAY).reduce((a,r)=>a+r.kg,0);
 function recu(txt,m,o){S.recus.unshift(Object.assign({t:now(),txt,m},o))}
 const CL={nom:"Ton nom",tel:"Ton numéro",quartier:"Ton quartier"};
 const manque=()=>Object.keys(CL).find(k=>k==="tel"?S.client.tel.replace(/\D/g,"").length<8:!S.client[k].trim());
@@ -128,7 +135,7 @@ for(const t of ["N","F"]){const c=S.cof[t];if(c&&now()>c.fin+7*DAY){
  const l=S.items.filter(i=>type(prod(i.pid))===t);
  if(l.length)recu(TN[t]+" perdu (retard de plus de 7 jours)",0);
  S.items=S.items.filter(i=>!l.includes(i));delete S.cof[t];S.agr[t]=0}}
-S.items=S.items.filter(i=>{if(now()<=i.du+7*DAY)return true;recu(prod(i.pid).n+" perdu (frais de conservation non payés)",0);return false});
+S.items=S.items.filter(i=>{if(fini(i)||now()<=i.du+7*DAY)return true;recu(prod(i.pid).n+" perdu (frais de conservation non payés)",0);return false});
 }
 function facture(){
 const L=[];let tot=0;
@@ -159,6 +166,8 @@ buy(id){const p=prod(id),kg=parseFloat(document.getElementById("q_"+id).value.re
  if(!(kg>0&&kg<=100))return toast("Écris une quantité entre 1 et 100.");
  if(p.u&&!Number.isInteger(kg))return toast("Ce produit se vend par pièce entière.");
  if(!S.choisi)return choisirLieu();
+ const A2=ACHAT[id];if(A2){const deja=S.achats.filter(a=>a.pid===id&&now()-a.t<A2[1]*DAY).reduce((a,x)=>a+x.q,0)+S.cart.filter(c=>c.pid===id).reduce((a,c)=>a+c.kg,0);
+  if(deja+kg>A2[0])return toast("Limite d'achat : "+Q(p,A2[0])+(A2[1]===7?" par semaine.":" par mois."))}
  S.cart.push({k:S.n++,pid:id,kg,niv,com:S.commune,pu:prix(p,niv)});dernier=id;toast("Ajouté au panier ✅")},
 del(k){S.cart=S.cart.filter(c=>c.k!=k)},
 mo(v,t){S.mo[t]=+v},
@@ -169,36 +178,44 @@ pay(){for(const t of ["N","F"])if(late(t)&&S.cart.some(c=>type(prod(c.pid))===t)
  const f=facture();if(!f.L.length)return;
  const k=manque();if(k&&S.cart.length)return demander(k);
  for(const t in f.need){if(!S.cof[t])S.cof[t]={plus:0,fin:addM(now(),f.need[t].m)};S.cof[t].plus+=f.need[t].extra}
- for(const c of S.cart){const p=prod(c.pid);S.items.push({k:S.n++,pid:c.pid,kg:c.kg,pu:c.pu,niv:c.niv,com:c.com,du:addM(now(),S.cfg.fam[p.f].mois)})}
+ for(const c of S.cart){const p=prod(c.pid);S.items.push({k:S.n++,pid:c.pid,kg:c.kg,pu:c.pu,niv:c.niv,com:c.com,t:now(),du:echeance(p,now())});S.achats.push({pid:c.pid,q:c.kg,t:now()})}
  recu(f.L.map(l=>l[0]).join(" ; "),f.tot);S.cart=[];S.agr={N:0,F:0};S.mo={N:0,F:0};S.voirRecu=true;toast("Payé ✅ Regarde ton reçu.");go("coffre")},
 renew2(){let m=0,fin=[];for(const t of ["N","F"]){const c=S.cof[t];if(!used(t))c.plus=0;m+=(S.cfg.coffre[t]*.8+c.plus*S.cfg.plus)*12;c.fin=addM(Math.max(c.fin,now()),12);fin.push(TN[t]+" jusqu'au "+date(c.fin))}recu("Les 2 coffres : 12 mois (−20 %). "+fin.join(" ; "),m);toast("Les 2 coffres sont payés ✅")},
 agr(t){S.agr[t]++;go("panier")},
 renew(t){const c=S.cof[t];if(!used(t))c.plus=0;
  const two=S.cof.N&&S.cof.F,m=((S.cfg.coffre[t]-(two?S.cfg.remise:0))*AN(S.ren[t])+c.plus*S.cfg.plus)*S.ren[t];
  c.fin=addM(Math.max(c.fin,now()),S.ren[t]);recu(TN[t]+" : "+S.ren[t]+" mois, payé jusqu'au "+date(c.fin),m);toast("Coffre payé ✅")},
-keep(k){const i=S.items.find(i=>i.k==k),p=prod(i.pid),r=S.cfg.fam[p.f];
+keep(k){const i=S.items.find(i=>i.k==k),p=prod(i.pid),r=regle(p);
+ if(!r.frais||fini(i))return;
  if(late(type(p)))return toast("Paie d'abord ton coffre.");
- const m=i.pu*i.kg*r.frais/100;i.du=addM(i.du,r.mois);recu("Conservation "+p.n+" jusqu'au "+date(i.du),m);toast("Frais payés ✅")},
-out(k){const i=S.items.find(i=>i.k==k),p=prod(i.pid),r=S.cfg.fam[p.f];
- const q=parseFloat(document.getElementById("r_"+k).value.replace(",","."));
- if(late(type(p)))return toast("Paie d'abord ton coffre.");
- if(prix(p,i.niv,i.com)>i.pu*(1+r.sup/100))return toast("Retrait en pause.");
- if(!(q>0))return toast("Écris combien tu veux retirer.");
- if(p.u&&!Number.isInteger(q))return toast("Seulement des pièces entières.");
- if(q>i.kg+1e-9)return toast("Tu n'as que "+Q(p,i.kg)+" ici.");
- const reste=Math.max(0,lim(p)-pris(p.id));if(q>reste+1e-9)return toast("Gratuit cette semaine : "+Q(p,reste)+". Sinon touche « Tout récupérer ».");
- sortir(i,q);recu("Retrait gratuit "+p.n+" — "+Q(p,q),0,{pid:p.id,kg:q});toast("Retrait enregistré ✅")},
-all(k){const i=S.items.find(i=>i.k==k),p=prod(i.pid),r=S.cfg.fam[p.f],q=i.kg;
- if(late(type(p)))return toast("Paie d'abord ton coffre.");
- if(prix(p,i.niv,i.com)>i.pu*(1+r.sup/100))return toast("Retrait en pause.");
- const free=q<=Math.max(0,lim(p)-pris(p.id))+1e-9,m=free?0:i.pu*q*r.sup/100;
- sortir(i,q);recu("Tout récupéré "+p.n+" — "+Q(p,q)+(free?" (gratuit)":" (frais "+r.sup+" %)"),m,{pid:p.id,kg:free?q:0});toast("Retrait enregistré ✅")},
+ const m=i.pu*i.kg*r.frais/100;i.du=Math.min(addM(i.du,r.mois),maxi(p,i.t));recu("Conservation "+p.n+" jusqu'au "+date(i.du),m);toast("Frais payés ✅")},
+out(k){const i=S.items.find(i=>i.k==k),q=parseFloat(document.getElementById("r_"+k).value.replace(",","."));retirer(i,q)},
+all(k){const i=S.items.find(i=>i.k==k);retirer(i,i.kg)},
 msg(){const t=document.getElementById("msg").value.trim();if(!t)return toast("Écris ton message.");
  S.msgs.unshift({t:now(),type:document.getElementById("mt").value,txt:t.slice(0,300)});toast("Message noté ✅")},
 aide1(){toast("Touche « Ajouter au panier » sous un produit.")},
 jours(n){S.days+=+n},
 reset(){if(!A.sure){A.sure=1;return toast("Touche encore une fois pour tout effacer.")}const pin=S.cfg.pin;S=fresh();S.cfg.pin=pin;A.sure=0;toast("Tout est effacé.")}
 };
+function retirer(i,q){const p=prod(i.pid);
+ if(late(type(p)))return toast("Paie d'abord ton coffre.");
+ if(!(q>0))return toast("Écris combien tu veux retirer.");
+ if(p.u&&!Number.isInteger(q))return toast("Seulement des pièces entières.");
+ if(q>i.kg+1e-9)return toast("Tu n'as que "+Q(p,i.kg)+" ici.");
+ if(document.querySelector("dialog[open]"))return;
+ const g=gratuit(p),plus=Math.max(0,Math.round((q-g)*1000)/1000),m=plus*i.pu*regle(p).sup/100;
+ const h=new Date(now()).getHours(),jour=date(now()+(h<18?1:2)*DAY);
+ const d=document.createElement("dialog");d.className="lieux";let mode=null,heure=null;
+ const tete=`<h3>${p.e} ${Q(p,q)}</h3><p>${m?"Supplément : <b>"+F(m)+"</b> (pour "+Q(p,plus)+" au-dessus de la limite)":"✅ Sans supplément"}</p>`;
+ const e1=()=>{d.innerHTML=tete+'<button type="button" data-m="moi">🛵 Mon livreur</button><button type="button" disabled>📦 Livraison Palm (bientôt)</button><button type="button" class="x" data-x="1">Fermer</button>'};
+ const e2=()=>{d.innerHTML=tete+`<p>Retrait le <b>${jour}</b></p><button type="button" data-h="matin">🌅 Matin (9 h à 11 h)</button><button type="button" data-h="soir">🌇 Soir (16 h à 18 h)</button><button type="button" class="x" data-r="1">← Retour</button>`};
+ d.onclick=e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();
+  if(b.dataset.x)return d.close();if(b.dataset.r)return e1();
+  if(b.dataset.m){mode=b.dataset.m;return e2()}
+  if(b.dataset.h){heure=b.dataset.h;const code=String(1000+Math.floor(Math.random()*9000)),quand=jour+" ("+(heure==="matin"?"9 h à 11 h":"16 h à 18 h")+")";
+   sortir(i,q);recu("Retrait "+p.n+" — "+Q(p,q)+" le "+quand+", "+zone(i.niv,i.com)+". Code : "+code+(m?" (supplément)":""),m,{pid:p.id,kg:Math.min(q,g)});
+   d.innerHTML=`<h3>Demande notée ✅</h3><p>Retrait le ${quand}</p><p>Ton code secret :</p><h3 style="font-size:40px;letter-spacing:6px">${code}</h3><p>Donne-le seulement à ton livreur.</p><p class="m">Essai : rien n'est encore envoyé. L'adresse du point de retrait sera ajoutée.</p><button type="button" data-x="1">J'ai compris</button>`;render()}};
+ d.onclose=()=>d.remove();document.body.appendChild(d);e1();d.showModal()}
 const btn=(a,v,t,cls,off)=>`<button class="${cls||""}" data-a="${a}" data-v="${esc(v)}" ${off?"disabled":""}>${t}</button>`;
 const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}" data-t2="${t}">${(zero?[0,1,2,3,6,12]:[1,2,3,6,12]).map(m=>`<option value="${m}" ${m===val?"selected":""}>${m===12?"12 (−15 %)":m||"Je n'en prends pas"}</option>`).join("")}</select></label>`;
 const jauge=t=>{const u=used(t)+S.cart.filter(c=>type(prod(c.pid))===t).reduce((a,c)=>a+pl(prod(c.pid),c.kg),0),m=cap(t)+BLOC*Math.max(S.agr[t],Math.ceil((u-cap(t)-1e-6)/BLOC),0);
@@ -209,7 +226,7 @@ const V={
 catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ton prix ▾"}</button>`+P.map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
 <div>${S.choisi?`<b id="v_${p.id}">${F(prix(p,S.niv))}</b> <span class="m">/ ${un(p)} · prix ${NIV[S.niv].toLowerCase()}</span>`:`<span class="m">Choisis d'abord ton prix</span>`}</div>
 <div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="q_${p.id}" inputmode="decimal" size="4" value="1"></label>${btn("buy",p.id,"Ajouter au panier")}</div>
-<details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>Reste dans le coffre : ${S.cfg.fam[p.f].mois} mois, puis frais pour continuer<br>Place prise (coffre Normal 50, Frigo 30) : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")},
+<details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>${regle(p).frais?"Gardé "+regle(p).mois+" mois, puis frais pour continuer":p.id==="oeuf"?"À retirer en 1 mois":"À retirer en 1 semaine"}<br>Place prise (coffre Normal 50, Frigo 30) : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")},
 panier(){const f=facture();
  const art=S.cart.length||S.agr.N||S.agr.F?`<div class="c">${S.cart.map(c=>`<div class="row"><span>${prod(c.pid).n} : ${Q(prod(c.pid),c.kg)}</span>${btn("del",c.k,"Retirer")}</div>`).join("")}${S.agr.N||S.agr.F?`<div class="row"><span>Places en plus demandées</span>${btn("delagr","","Annuler")}</div>`:""}</div>`:"<p>Aucun produit dans le panier.</p>";
  const coord=S.cart.length?`<div class="c champ"><b>Tes informations</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}<div class="m">Essai : reste sur ce téléphone.</div></div>`:"";
@@ -217,13 +234,13 @@ panier(){const f=facture();
 coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length)return "<h2>Mon coffre</h2><p>Tu n'as pas encore de coffre. Choisis un produit dans le Catalogue : le bon coffre est ajouté tout seul au paiement.</p>";
  return etapes(3)+"<h2>Mon coffre</h2>"+(ts.length===2?btn("renew2","","Payer les 2 coffres, 12 mois (−20 %) : "+F(["N","F"].reduce((a,t)=>a+(S.cfg.coffre[t]*.8+(used(t)?S.cof[t].plus:0)*S.cfg.plus)*12,0)),"payer"):"")+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
  return `<div class="c big"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><div class="${late(t)?"bad":"ok"}">${late(t)?"⚠️ En retard depuis le":"✅ Payé jusqu'au"} ${date(c.fin)}</div><div>${N2(used(t))} sur ${cap(t)} places prises</div><div><b>Il te reste ${nb(Math.max(0,cap(t)-used(t)))}</b></div><progress max="${cap(t)}" value="${used(t)}"></progress>
- ${moisSel("ren",t,S.ren[t])}<div class="row">${btn("renew",t,"Payer le coffre")}${btn("agr",t,"+10 places (1 000 F/mois)")}</div></div>`+l.map(i=>{const p=prod(i.pid),r=S.cfg.fam[p.f],ok=prix(p,i.niv,i.com)<=i.pu*(1+r.sup/100),reste=Math.max(0,lim(p)-pris(p.id)),free=i.kg<=reste+1e-9;
- return `<div class="c"><details id="d_${i.k}"><summary><b>${p.e} ${p.n} : ${Q(p,i.kg)}</b> <span class="${ok?"ok":"bad"}">${ok?"🟢 Retrait possible":"Retrait en pause"}</span></summary>
+ ${moisSel("ren",t,S.ren[t])}<div class="row">${btn("renew",t,"Payer le coffre")}${btn("agr",t,"+10 places (1 000 F/mois)")}</div></div>`+l.map(i=>{const p=prod(i.pid),r=regle(p),g=gratuit(p),plus=Math.max(0,i.kg-g),stop=fini(i),urgent=stop&&i.du-now()<7*DAY;
+ return `<div class="c"><details id="d_${i.k}"><summary><b>${p.e} ${p.n} : ${Q(p,i.kg)}</b> <span class="${urgent?"bad":"ok"}">${urgent?"⚠️ À retirer vite":"🟢 Retrait possible"}</span></summary>
  ${S.cfg.photo[p.id]?photo(p):""}<div class="m">Prend ${nb(pl(p,i.kg))} sur ${cap(t)}<br>Tes produits : ${zone(i.niv,i.com)}</div>
- ${ok?`<div class="m">Gratuit cette semaine : encore ${Q(p,reste)}.</div><div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="r_${i.k}" inputmode="decimal" size="4"></label>${btn("out",i.k,"Retirer gratuitement","",!reste)}</div>${btn("all",i.k,free?"Tout récupérer (gratuit)":"Tout récupérer maintenant : frais "+F(i.pu*i.kg*r.sup/100))}`:`<div class="m">Le prix du marché a trop monté.</div>`}
- <div class="m">Gardé jusqu'au ${date(i.du)}</div>${btn("keep",i.k,"Conserver "+r.mois+" mois de plus : "+F(i.pu*i.kg*r.frais/100))}</details></div>`}).join("")}).join("")},
+ <div class="m">${sansLim(p)?"Pas de limite de retrait.":"Sans supplément maintenant : "+Q(p,g)+"."}</div><div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="r_${i.k}" inputmode="decimal" size="4"></label>${btn("out",i.k,"Retirer")}</div>${btn("all",i.k,plus?"Tout retirer : supplément "+F(plus*i.pu*r.sup/100):"Tout retirer (sans supplément)")}
+ <div class="m">${stop?"À retirer avant le "+date(i.du):"Gardé jusqu'au "+date(i.du)}</div>${r.frais&&!stop?btn("keep",i.k,"Garder plus longtemps : "+F(i.pu*i.kg*r.frais/100)):""}</details></div>`}).join("")}).join("")},
 recus(){return "<h2>Reçus</h2>"+(S.recus.map(r=>`<div class="c"><div class="row"><span class="m">${date(r.t)}</span><b>${F(r.m)}</b></div>${r.txt}</div>`).join("")||"<p>Aucun reçu.</p>")},
-regles(){return `<h2>Règles</h2><div class="c"><p>✅ Le coffre se paie chaque mois.</p><p>❌ Plus de 7 jours de retard : ce qui est dedans est perdu.</p><p>✅ Retrait gratuit : la quantité de chaque semaine.</p><p>💰 Tout reprendre d'un coup : des frais si tu dépasses cette quantité.</p><p>🚚 Livraison : prix pas encore fixé.</p></div><details id="d_plus" class="c"><summary><b>Voir plus</b></summary><p>📍 Prix <b>Commune</b> : tu as tes produits seulement dans cette commune.</p><p>🏙️ Prix <b>Ville</b> : seulement dans cette ville.</p><p>🇨🇮 Prix <b>Pays</b> : dans tout le pays.</p><p>✅ Au kilo : tu peux prendre une partie. À la pièce : pièces entières.</p><p>🟢 « Retrait possible » : tu peux retirer.</p><p>⏸️ « Retrait en pause » : le prix du marché a trop monté.</p><p>✅ Un coffre vide revient à sa taille de départ au paiement suivant.</p><p>📦 Coffre Normal : 50 places. ❄️ Frigo : 30 places. 1 place = 1 kg. Les produits légers mais gros comptent selon leur taille.</p>`+Object.keys(FAM).map(f=>{const r=S.cfg.fam[f];return `<p><b>${FAM[f]}</b><br><span class="m">Coffre ${f<4?"Normal":"Frigo"} · Frais si tout d'un coup : ${r.sup} % · Conservation : ${r.frais} % tous les ${r.mois} mois</span></p>`}).join("")+`<p><b>Gratuit chaque semaine</b></p>${P.map(p=>`<div class="row"><span>${p.n}</span><span>${Q(p,lim(p))}</span></div>`).join("")}<p class="m">Chiffres provisoires.</p></details>`},
+regles(){return `<h2>Règles</h2><div class="c"><p>✅ Le coffre se paie chaque mois.</p><p>❌ Plus de 7 jours de retard : ce qui est dedans est perdu.</p><p>✅ Retrait sans supplément : la quantité de chaque semaine.</p><p>💰 Au-dessus : supplément seulement sur ce qui dépasse.</p><p>🕕 Demande avant 18 h : retrait le lendemain, matin ou soir.</p><p>🚚 Prix de la livraison : pas encore fixé.</p></div><details id="d_plus" class="c"><summary><b>Voir plus</b></summary><p>📍 Prix <b>Commune</b> : tu as tes produits seulement dans cette commune.</p><p>🏙️ Prix <b>Ville</b> : seulement dans cette ville.</p><p>🇨🇮 Prix <b>Pays</b> : dans tout le pays.</p><p>✅ Au kilo : tu peux prendre une partie. À la pièce : pièces entières.</p><p>🔒 Si le prix du marché change après ton achat, tu ne paies rien de plus.</p><p>✅ Un coffre vide revient à sa taille de départ au paiement suivant.</p><p>📦 Coffre Normal : 50 places. ❄️ Frigo : 30 places. 1 place = 1 kg. Les produits légers mais gros comptent selon leur taille.</p>`+Object.keys(FAM).map(f=>{const r=S.cfg.fam[f];return `<p><b>${FAM[f]}</b><br><span class="m">Coffre ${f<4?"Normal":"Frigo"} · Supplément au-dessus de la limite : ${r.sup} % · ${r.frais?"Conservation : "+r.frais+" % tous les "+r.mois+" mois":"Pas de frais, à retirer en 1 semaine"}</span></p>`}).join("")+`<p><b>Sans supplément</b></p>${P.map(p=>`<div class="row"><span>${p.n}</span><span>${sansLim(p)?"sans limite":Q(p,lim(p))+" / semaine, "+Q(p,MOIS[p.id])+" / mois"}</span></div>`).join("")}<p>Maximum de garde : poisson fumé 6 mois, igname 4 mois, viande et poulet 12 mois, œufs 1 mois, tomates 1 semaine.</p><p>Achat limité : tomates 5 kg par semaine, œufs 30 par mois.</p><p class="m">Chiffres provisoires.</p></details>`},
 aide(){return `<h2>Aide</h2><div class="c"><label><select id="mt"><option>Réclamation</option><option>Demander un article</option></select></label><textarea id="msg" rows="3" cols="30" maxlength="300" placeholder="Écris ici"></textarea>${btn("msg","","Noter mon message","p")}<p class="m">Essai : le message reste sur ce téléphone, personne ne le reçoit.</p></div>`+S.msgs.map(m=>`<div class="c"><b>${esc(m.type)}</b> <span class="m">${date(m.t)}</span><br>${esc(m.txt)}</div>`).join("")},
 reglages(){if(!open)return `<h2>Réservé</h2><label>${S.cfg.pin?"Ton code":"Choisis un code à 4 chiffres"} <input id="pin" type="password" inputmode="numeric" maxlength="4" size="5"></label>${btn("unlock","","Entrer")}`;
  const txt=(path,v,l)=>`<label>${l} <input data-t="${path}" value="${esc(v)}" maxlength="40" size="14"></label>`;
@@ -234,7 +251,7 @@ reglages(){if(!open)return `<h2>Réservé</h2><label>${S.cfg.pin?"Ton code":"Cho
  <div class="c"><b>Origine des produits</b>${P.map(p=>`<p><b>${p.n}</b></p>`+txt("pays."+p.id,S.cfg.pays[p.id]||"","Pays")+txt("region."+p.id,S.cfg.region[p.id]||"","Région")).join("")}</div>
  <div class="c"><b>Produits légers mais gros</b><div class="m">Remplis un seau de 10 litres. Écris combien il contient (kilos ou pièces). 0 = compter seulement le poids.</div>${P.map(p=>num("seau."+p.id,S.cfg.seau[p.id]||0,p.n)).join("")}</div>
  <div class="c"><b>Gratuit par semaine (kilos ou pièces)</b>${P.map(p=>num("lim."+p.id,lim(p),p.n)).join("")}</div>
- <div class="c"><b>Hausse du marché cette semaine (%)</b>${P.map(p=>num("hausse."+p.id,S.cfg.hausse[p.id]||0,p.n)).join("")}</div>
+ <div class="c"><b>Hausse du prix de vente cette semaine (%)</b>${P.map(p=>num("hausse."+p.id,S.cfg.hausse[p.id]||0,p.n)).join("")}</div>
  <div class="c"><b>Coffres (FCFA par mois)</b>${num("coffre.N",S.cfg.coffre.N,"Normal")}${num("coffre.F",S.cfg.coffre.F,"Frigo")}${num("plus",S.cfg.plus,"+10 places")}${num("remise",S.cfg.remise,"Remise par coffre si 2")}</div>`+Object.keys(FAM).map(f=>{const r=S.cfg.fam[f];return `<div class="c"><b>${FAM[f]}</b>${num("fam."+f+".sup",r.sup,"Frais si tout d'un coup (%)")}${num("fam."+f+".frais",r.frais,"Conservation %")}${num("fam."+f+".mois",r.mois,"Tous les (mois)")}</div>`}).join("")+
  `<div class="c"><b>Avancer le temps</b> <div class="m">Date de l'essai : ${date(now())}</div><div class="row">${btn("jours",7,"+7 jours")}${btn("jours",30,"+30 jours")}</div>${btn("reset","","Tout effacer")}</div>`}
 };
