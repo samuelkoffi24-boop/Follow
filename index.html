@@ -98,7 +98,7 @@ voir();if(PUBS.length>1)setInterval(voir,8000);
 <summary>ℹ️ En savoir plus</summary>
 <p>Tfluid est une application gratuite pour les conducteurs : dans les embouteillages, suis la voiture devant toi qui va dans la même direction. Sans Play Store ni App Store.</p>
 <p><b>Version d'essai :</b> les feux sont en test. Regarde toujours la route avant d'avancer. Utilise le téléphone à l'arrêt, ou demande à un passager.</p>
-<p>Quand il n'y a ni vrai feu ni policier, les feux de Tfluid aident à passer dans l'embouteillage.</p>
+<p>Un train compte 12 voitures au maximum. Ensuite, un nouveau train commence. Quand il n'y a ni vrai feu ni policier, les feux de Tfluid aident à passer dans l'embouteillage.</p>
 <p>Pendant que tu es dans le train, ta position, ta destination et la couleur de ta voiture sont envoyées à Tfluid. Pas ton nom. La carte vient d'OpenStreetMap. Pour dessiner ton chemin, ta position de départ et ta destination sont envoyées à Geoapify.</p>
 <p style="font-size:13px">Cette application utilise des cookies et Google Analytics pour mesurer son utilisation.</p>
 <p style="color:#666;font-size:13px">© 2026 Tfluid. Tous droits réservés.</p>
@@ -230,6 +230,23 @@ function voitureDevant() {
     if (!meilleure || d < meilleure.d) { meilleure = { id: id, d: d, color: v.color, meme: simple(v.dest) == simple(maDest) }; }
   });
   return meilleure;
+}
+var TRAIN_MAX = 12;
+// Toutes les voitures devant moi sur la meme ligne (de proche en proche) : sert a couper en trains de 12
+function nombreDevant() {
+  var maintenant = Date.now() + ecart, vues = {}, n = 0;
+  var pile = [{ lat: pos.lat, lng: pos.lng, cap: cap }];
+  for (var i = 0; i < pile.length; i++) {
+    Object.keys(voitures).forEach(function(id) {
+      var v = voitures[id], a = pile[i];
+      if (id == moi || vues[id] || !v || maintenant - v.at >= FRAIS) { return; }
+      if (typeof v.lat != "number" || typeof v.lng != "number" || typeof v.cap != "number") { return; }
+      var d = distance(a, v);
+      if (d < 5 || d > 150 || angle(direction(a, v), a.cap) > 60 || angle(v.cap, a.cap) > 45) { return; }
+      vues[id] = true; n++; pile.push(v);
+    });
+  }
+  return n;
 }
 function empecherVeille() {
   if (!navigator.wakeLock) { return; }
@@ -431,6 +448,9 @@ function afficher() {
   var bouton = document.getElementById('autre');
   bouton.style.display = "none";
   var v = (maVoiture && connecte && pos && !erreurGps && cap !== null) ? voitureDevant() : null;
+  var devant = (maVoiture && connecte && pos && !erreurGps && cap !== null) ? nombreDevant() : 0;
+  var place = devant % TRAIN_MAX + 1, numero = Math.floor(devant / TRAIN_MAX) + 1;
+  if (place == 1) { v = null; } // tete de train : ne suit personne
   montrerPlan(v);
   if (!maVoiture) { return; }
   var zone = document.getElementById('train');
@@ -440,7 +460,8 @@ function afficher() {
   if (cap === null) { message("Avance un peu pour que Tfluid trouve ta direction."); return; }
   zone.textContent = "";
   if (!v) {
-    zone.appendChild(carte("Aucune voiture à suivre devant toi pour l'instant.", "wagon"));
+    suivi = null;
+    zone.appendChild(carte(devant ? "Le train devant est complet (" + TRAIN_MAX + " voitures). Tu es en tête du train " + numero + " 🚗" : "Aucune voiture à suivre devant toi pour l'instant.", "wagon"));
     return;
   }
   if (suivi !== null && suivi != v.id) { changeJusqua = Date.now() + 6000; }
@@ -448,6 +469,7 @@ function afficher() {
   suivi = v.id;
   bouton.style.display = "block";
   if (Date.now() < changeJusqua) { zone.appendChild(carte("🔄 Change de voiture", "wagon")); }
+  zone.appendChild(carte("🚆 Train " + numero + " · tu es la voiture " + place + " sur " + TRAIN_MAX, "wagon"));
   // clignote tant que la voiture n'est pas rejointe ; marge 30/60 m à cause du GPS
   trouvee = (v.d <= 30 || (trouvee === v.id && v.d <= 60)) ? v.id : null;
   zone.appendChild(carte(trouvee
