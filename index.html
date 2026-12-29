@@ -232,21 +232,35 @@ function voitureDevant() {
   return meilleure;
 }
 var TRAIN_MAX = 12;
-// Toutes les voitures devant moi sur la meme ligne (de proche en proche) : sert a couper en trains de 12
+// Classe une par une les voitures de ma file. Tous les telephones font le meme calcul avec les memes
+// positions partagees : deux voitures n'ont jamais le meme numero. Sert a couper en trains de 12.
+// Meme route : meme sens, a 150 m au plus et a moins de 25 m sur le cote (regle identique dans les deux sens)
+function memeFile(a, b) {
+  var d = distance(a, b);
+  if (d > 150 || angle(a.cap, b.cap) > 45) { return false; }
+  var milieu = a.cap + (((b.cap - a.cap + 540) % 360) - 180) / 2;
+  return Math.abs(d * Math.sin(rad(angle(direction(a, b), milieu)))) <= 25;
+}
 function nombreDevant() {
-  var maintenant = Date.now() + ecart, vues = {}, n = 0;
-  var pile = [{ lat: pos.lat, lng: pos.lng, cap: cap }];
-  for (var i = 0; i < pile.length; i++) {
-    Object.keys(voitures).forEach(function(id) {
-      var v = voitures[id], a = pile[i];
-      if (id == moi || vues[id] || !v || maintenant - v.at >= FRAIS) { return; }
-      if (typeof v.lat != "number" || typeof v.lng != "number" || typeof v.cap != "number") { return; }
-      var d = distance(a, v);
-      if (d < 5 || d > 150 || angle(direction(a, v), a.cap) > 60 || angle(v.cap, a.cap) > 45) { return; }
-      vues[id] = true; n++; pile.push(v);
+  var maintenant = Date.now() + ecart;
+  var ids = Object.keys(voitures).filter(function(id) {
+    var v = voitures[id];
+    return v && maintenant - v.at < FRAIS && typeof v.lat == "number" && typeof v.lng == "number" && typeof v.cap == "number";
+  }).sort();
+  if (ids.indexOf(moi) < 0) { return 0; }
+  var file = [moi];
+  for (var i = 0; i < file.length; i++) {
+    ids.forEach(function(id) {
+      if (file.indexOf(id) < 0 && memeFile(voitures[file[i]], voitures[id])) { file.push(id); }
     });
   }
-  return n;
+  file.sort();
+  var x = 0, y = 0, lat = 0;
+  file.forEach(function(id) { x += Math.sin(rad(voitures[id].cap)); y += Math.cos(rad(voitures[id].cap)); lat += voitures[id].lat; });
+  var sens = Math.atan2(x, y), k = Math.cos(rad(lat / file.length));
+  function avance(id) { return rad(voitures[id].lat) * Math.cos(sens) + rad(voitures[id].lng) * k * Math.sin(sens); }
+  var mienne = avance(moi);
+  return file.filter(function(id) { var a = avance(id); return a > mienne || (a == mienne && id < moi); }).length;
 }
 function empecherVeille() {
   if (!navigator.wakeLock) { return; }
