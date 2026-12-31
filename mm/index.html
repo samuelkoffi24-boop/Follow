@@ -36,6 +36,10 @@ select.haut{display:block;width:100%;font-size:20px;padding:13px 40px 13px 16px}
 .choix{display:flex;gap:6px;margin-top:8px}
 main .choix button{flex:1;background:var(--card);color:var(--v);box-shadow:none;border:2px solid var(--v);padding:10px 4px;font-size:16px}
 main .choix button[aria-pressed=true]{background:var(--v);color:#fff}
+main .rayons{display:flex;gap:6px;overflow-x:auto}
+main .rayons button{white-space:nowrap;flex:none}
+main .rayons button{background:var(--card);color:var(--v);box-shadow:none;border:2px solid var(--v);padding:7px 10px;font-size:15px}
+main .rayons button[aria-pressed=true]{background:var(--v);color:#fff}
 main button.ou{display:block;width:100%;font-size:20px;padding:16px;margin:10px 0}
 dialog.lieux{border:0;border-radius:18px;padding:18px;width:88%;max-width:340px;max-height:80vh;background:var(--card);color:var(--ink);text-align:center}
 dialog.lieux h3{margin:0 0 6px;font-size:21px}
@@ -56,9 +60,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #logo{flex-direction:row;justify-content:center;text-align:left;padding:6px 14px}
 #logo img{width:46px;padding:4px!important;border-radius:10px!important}
 #logo .m{font-size:13px}
-html.fil{scroll-snap-type:y proximity;scroll-padding-top:74px}
-html.fil main button.ou{position:sticky;top:6px;z-index:1;margin:6px 0}
-.reel{scroll-snap-align:start;display:flex;flex-direction:column;min-height:calc(100vh - 190px);min-height:calc(100svh - 190px)}
+html.fil{scroll-snap-type:y proximity;scroll-padding-top:128px}
+html.fil main .tete{position:sticky;top:0;z-index:1;background:var(--bg);padding:6px 0}
+html.fil main button.ou{margin:0 0 6px}
+.reel{scroll-snap-align:start;display:flex;flex-direction:column;min-height:calc(100vh - 240px);min-height:calc(100svh - 240px)}
 .reel .photo{flex:1;min-height:150px;height:auto;font-size:110px}
 </style>
 </head>
@@ -73,21 +78,67 @@ html.fil main button.ou{position:sticky;top:6px;z-index:1;margin:6px 0}
 <div id="toast" role="status"></div>
 <script>
 const P=[
-{id:"riz",n:"Riz",lim:10,e:"🍚",f:1,px:700,i:"Riz blanc. Garder au sec."},
-{id:"poisec",n:"Poisson fumé",lim:2,e:"🐠",f:2,px:3500,i:"Poisson fumé, bien sec."},
-{id:"igname",n:"Igname",lim:5,e:"🍠",f:3,px:600,i:"Garder à l'ombre, dans un endroit aéré."},
-{id:"tomate",n:"Tomates",lim:3,e:"🍅",f:4,px:800,pc:13,i:"Fragile : va au frigo."},
-{id:"viande",n:"Viande",e:"🥩",f:5,px:3000,i:"Frigo obligatoire.",lim:3},
-{id:"sardine",n:"Boîte de sardines",e:"🥫",f:1,px:400,u:"p",w:.125,lim:6,i:"Boîte fermée."},
-{id:"oeuf",n:"Œufs",e:"🥚",f:5,px:100,u:"p",w:.06,lim:10,i:"Frigo."},
-{id:"poulet",n:"Poulet entier",e:"🍗",f:5,px:3500,u:"p",w:1,lim:2,i:"Entier, environ 900 g à 1 kg : on ne le coupe pas."}];
+{"id": "maquereau", "n": "Maquereau", "e": "🐟", "f": 5, "px": 2000, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "tilapia", "n": "Tilapia", "e": "🐟", "f": 5, "px": 2650, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "carpe", "n": "Carpe d'élevage", "e": "🐟", "f": 5, "px": 4600, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "poisec", "n": "Poisson fumé", "e": "🐠", "f": 2, "px": 3500, "r": "Viandes et poissons", "lim": 2, "i": "Poisson fumé, bien sec.", "s": 1},
+{"id": "poulet", "n": "Poulet entier (environ 1 kg)", "e": "🍗", "f": 5, "px": 4200, "r": "Viandes et poissons", "lim": 2, "i": "Entier : on ne le coupe pas.", "u": "p", "w": 1},
+{"id": "cuisse", "n": "Cuisses de poulet", "e": "🍗", "f": 5, "px": 3425, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "ailes", "n": "Ailes de poulet", "e": "🍗", "f": 5, "px": 4600, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "dindedos", "n": "Dos de dinde", "e": "🦃", "f": 5, "px": 2650, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "dinde", "n": "Dinde entière ou cuisse", "e": "🦃", "f": 5, "px": 5250, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "dindefum", "n": "Dinde fumée", "e": "🦃", "f": 5, "px": 6550, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "porc", "n": "Porc africain (local)", "e": "🥩", "f": 5, "px": 2650, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "viande", "n": "Viande", "e": "🥩", "f": 5, "px": 3000, "r": "Viandes et poissons", "lim": 3, "i": "Frigo obligatoire."},
+{"id": "oeuf", "n": "Œufs", "e": "🥚", "f": 5, "px": 100, "r": "Viandes et poissons", "lim": 10, "i": "Frigo.", "u": "p", "w": 0.06},
+{"id": "rizbrise", "n": "Riz importé brisé", "e": "🍚", "f": 1, "px": 850, "r": "Épicerie", "lim": 10, "i": "Garder au sec."},
+{"id": "riz", "n": "Riz local", "e": "🍚", "f": 1, "px": 875, "r": "Épicerie", "lim": 10, "i": "Garder au sec."},
+{"id": "rizdinor", "n": "Riz Dinor parfumé", "e": "🍚", "f": 1, "px": 1225, "r": "Épicerie", "lim": 10, "i": "Garder au sec."},
+{"id": "riziere", "n": "Riz La Rizière 4,5 kg", "e": "🍚", "f": 1, "px": 3325, "r": "Épicerie", "lim": 2, "i": "Garder au sec.", "u": "p", "w": 4.5},
+{"id": "unclesam", "n": "Riz Uncle Sam 4,5 kg", "e": "🍚", "f": 1, "px": 5925, "r": "Épicerie", "lim": 2, "i": "Garder au sec.", "u": "p", "w": 4.5},
+{"id": "maman", "n": "Riz Maman 5 kg", "e": "🍚", "f": 1, "px": 3575, "r": "Épicerie", "lim": 2, "i": "Garder au sec.", "u": "p", "w": 5},
+{"id": "huilerouge", "n": "Huile rouge 1 L", "e": "🛢️", "f": 1, "px": 2325, "r": "Épicerie", "lim": 2, "i": "Emballage fermé.", "u": "p", "w": 1, "s": 1},
+{"id": "dinor", "n": "Huile Dinor 5 L", "e": "🛢️", "f": 1, "px": 7400, "r": "Épicerie", "lim": 1, "i": "Emballage fermé.", "u": "p", "w": 5},
+{"id": "aya", "n": "Huile Aya 5 L", "e": "🛢️", "f": 1, "px": 7400, "r": "Épicerie", "lim": 1, "i": "Emballage fermé.", "u": "p", "w": 5},
+{"id": "blueband250", "n": "Blue Band 250 g", "e": "🧈", "f": 5, "px": 850, "r": "Épicerie", "lim": 4, "i": "Frigo.", "u": "p", "w": 0.25},
+{"id": "blueband450", "n": "Blue Band 450 g", "e": "🧈", "f": 5, "px": 1800, "r": "Épicerie", "lim": 2, "i": "Frigo.", "u": "p", "w": 0.45},
+{"id": "president", "n": "Beurre Président 200 g", "e": "🧈", "f": 5, "px": 3025, "r": "Épicerie", "lim": 3, "i": "Frigo.", "u": "p", "w": 0.2},
+{"id": "sardine", "n": "Sardines Roch 125 g", "e": "🥫", "f": 1, "px": 425, "r": "Conserves", "lim": 6, "i": "Emballage fermé.", "u": "p", "w": 0.125},
+{"id": "parmentier", "n": "Sardines Parmentier tomate 135 g", "e": "🥫", "f": 1, "px": 1775, "r": "Conserves", "lim": 6, "i": "Emballage fermé.", "u": "p", "w": 0.135},
+{"id": "thonp", "n": "Thon, petite boîte", "e": "🥫", "f": 1, "px": 725, "r": "Conserves", "lim": 6, "i": "Emballage fermé.", "u": "p", "w": 0.2},
+{"id": "thong", "n": "Thon, grand format", "e": "🥫", "f": 1, "px": 2975, "r": "Conserves", "lim": 3, "i": "Emballage fermé.", "u": "p", "w": 1},
+{"id": "alyssa", "n": "Tomate concentrée Alyssa 400 g", "e": "🥫", "f": 1, "px": 575, "r": "Conserves", "lim": 4, "i": "Emballage fermé.", "u": "p", "w": 0.4, "s": 1},
+{"id": "maggi", "n": "Maggi, 60 tablettes", "e": "🧂", "f": 1, "px": 2025, "r": "Conserves", "lim": 2, "i": "Emballage fermé.", "u": "p", "w": 0.6, "s": 1},
+{"id": "cumin", "n": "Cumin Nora 30 g", "e": "🧂", "f": 1, "px": 1200, "r": "Conserves", "lim": 3, "i": "Emballage fermé.", "u": "p", "w": 0.03},
+{"id": "attieke", "n": "Attiéké ordinaire", "e": "🍚", "f": 4, "px": 875, "r": "Vivriers", "lim": 3, "i": "Va au frigo."},
+{"id": "alloco", "n": "Banane plantain mûre (alloco)", "e": "🍌", "f": 4, "px": 625, "r": "Vivriers", "lim": 4, "i": "Fragile : va au frigo."},
+{"id": "foutou", "n": "Banane plantain non mûre (foutou)", "e": "🍌", "f": 4, "px": 625, "r": "Vivriers", "lim": 4, "i": "Fragile : va au frigo."},
+{"id": "manioc", "n": "Manioc doux", "e": "🍠", "f": 4, "px": 525, "r": "Vivriers", "lim": 4, "i": "Fragile : va au frigo."},
+{"id": "placali", "n": "Pâte de placali (1 paquet)", "e": "🫓", "f": 4, "px": 950, "r": "Vivriers", "lim": 3, "i": "Va au frigo.", "u": "p", "w": 1},
+{"id": "igname", "n": "Igname Assawa", "e": "🍠", "f": 3, "px": 650, "r": "Vivriers", "lim": 5, "i": "Garder à l'ombre, dans un endroit aéré."},
+{"id": "kponan", "n": "Igname Kponan", "e": "🍠", "f": 3, "px": 925, "r": "Vivriers", "lim": 5, "i": "Garder à l'ombre, dans un endroit aéré."},
+{"id": "oignonb", "n": "Oignon blanc", "e": "🧅", "f": 3, "px": 825, "r": "Vivriers", "lim": 2, "i": "Garder à l'ombre, dans un endroit aéré.", "s": 1},
+{"id": "oignonh", "n": "Oignon Hollande", "e": "🧅", "f": 3, "px": 1025, "r": "Vivriers", "lim": 2, "i": "Garder à l'ombre, dans un endroit aéré.", "s": 1},
+{"id": "oignonv", "n": "Oignon violet", "e": "🧅", "f": 3, "px": 1150, "r": "Vivriers", "lim": 2, "i": "Garder à l'ombre, dans un endroit aéré.", "s": 1},
+{"id": "tomate", "n": "Tomates fraîches", "e": "🍅", "f": 4, "px": 700, "r": "Vivriers", "lim": 3, "i": "Fragile : va au frigo.", "s": 1, "pc": 13},
+{"id": "piment", "n": "Piment frais", "e": "🌶️", "f": 4, "px": 1075, "r": "Vivriers", "lim": 1, "i": "Fragile : va au frigo.", "s": 1},
+{"id": "pimentsec", "n": "Piment sec", "e": "🌶️", "f": 1, "px": 6550, "r": "Vivriers", "lim": 1, "i": "Garder au sec.", "s": 1},
+{"id": "gombo", "n": "Gombo frais", "e": "🥒", "f": 4, "px": 950, "r": "Ma sauce", "lim": 2, "i": "Fragile : va au frigo.", "s": 1},
+{"id": "gombosec", "n": "Gombo sec en poudre 400 g", "e": "🥣", "f": 1, "px": 950, "r": "Ma sauce", "lim": 2, "i": "Garder au sec.", "u": "p", "w": 0.4},
+{"id": "pistache", "n": "Graines de pistache", "e": "🌰", "f": 1, "px": 3675, "r": "Ma sauce", "lim": 2, "i": "Garder au sec."},
+{"id": "patepist", "n": "Pâte de pistache 400 g", "e": "🥣", "f": 4, "px": 2450, "r": "Ma sauce", "lim": 3, "i": "Va au frigo.", "u": "p", "w": 0.4},
+{"id": "patearach", "n": "Pâte d'arachide 400 g", "e": "🥜", "f": 1, "px": 1500, "r": "Ma sauce", "lim": 3, "i": "Emballage fermé.", "u": "p", "w": 0.4},
+{"id": "graine", "n": "Graines de palme", "e": "🌴", "f": 4, "px": 500, "r": "Ma sauce", "lim": 3, "i": "Va au frigo."},
+{"id": "aubergine", "n": "Aubergine N'drowa", "e": "🍆", "f": 4, "px": 550, "r": "Ma sauce", "lim": 2, "i": "Fragile : va au frigo."}];
+const RAYONS={"Viandes et poissons":"🐟","Épicerie":"🍚","Conserves":"🥫","Vivriers":"🍠","Ma sauce":"🍲"},BIENTOT={"Viandes et poissons": ["Porc importé"], "Conserves": ["Sardines Loki", "Tomate concentrée Top Chef"], "Vivriers": ["Attiéké petit grain", "Attiéké gros grain (agbodjama)"], "Ma sauce": ["Feuilles de pistache", "Feuilles de manioc", "Feuilles d'épinards", "Feuilles de patate douce"]};
+const dansRayon=(p,r)=>p.r===r||(r==="Ma sauce"&&p.s===1);
 const FAM={1:"Secs et industriels",2:"Séchés et fumés",3:"Durables frais",4:"Frais fragiles",5:"Viande, poisson frais"};
 const COMM={Cocody:1.15,Plateau:1.1,Marcory:1.05,Yopougon:1,Abobo:.93};
 const NIV={commune:"Commune",ville:"Ville",pays:"Pays"};
 const AN=m=>m===12?.85:1;
-const DEF={tarif:5,coffre:{N:5550,F:7725},plus:1000,remise:0,seau:{poisec:2,poulet:3},
+const DEF={tarif:5,coffre:{N:5550,F:7725},cp:{N:3900,F:4500},cg:{N:7900,F:11500},plus:1000,remise:0,seau:{poisec:2,poulet:3},
 photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,frais:30,mois:24},2:{sup:30,frais:7,mois:3},3:{sup:30,frais:10,mois:3},4:{sup:35,frais:0,mois:0},5:{sup:35,frais:15,mois:6}},hausse:{}};
-const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],achats:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
+const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],achats:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],taille:{N:"M",F:"M"},rayon:"Viandes et poissons",agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);S.cfg.seau=Object.assign({},DEF.seau,s.cfg.seau);if(!(s.cfg.tarif>=5)){Object.assign(S.cfg,{coffre:{...DEF.coffre},plus:DEF.plus,remise:0,lim:{},fam:JSON.parse(JSON.stringify(DEF.fam)),tarif:5});S.items.forEach(x=>{if(!x.t)x.t=Date.now()+(S.days||0)*864e5})}S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
 const save=()=>{try{localStorage.setItem("mm_v1",JSON.stringify(S))}catch(e){}};
@@ -100,7 +151,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const prod=id=>P.find(p=>p.id===id);
 const type=p=>p.f<4?"N":"F",TN={N:"Coffre Normal",F:"Coffre Frigo"};
 // 1 place = 1 kg ; produit léger mais gros : 1 seau de 10 litres plein = 5 places. On garde le plus grand.
-const BASE={N:50,F:30},BLOC=10;
+const BASE={N:{P:30,M:50,G:80},F:{P:15,M:30,G:50}},BLOC=10,TAILLE={P:"Petit",M:"Moyen",G:"Grand"};
+const taille=t=>(S.cof[t]&&S.cof[t].s)||(!S.cof[t]&&S.taille[t])||"M";
+const prixT=(t,s=taille(t))=>({P:S.cfg.cp,M:S.cfg.coffre,G:S.cfg.cg})[s][t],placesT=t=>BASE[t][taille(t)];
 const unite=p=>Math.max(p.w||1,S.cfg.seau[p.id]>0?5/S.cfg.seau[p.id]:0);
 const pl=(p,q)=>q*unite(p),N2=n=>(Math.round(n*100)/100).toLocaleString("fr-FR"),nb=n=>N2(n)+(n>=2?" places":" place");
 const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
@@ -109,7 +162,7 @@ const base=p=>S.cfg.px[p.id]||p.px;
 function prix(p,niv,com=S.commune){const ex=niv==="commune"&&(S.cfg.loc[norm(com)]||{})[p.id];
  const v=(ex||base(p)*coef(com))*{commune:1,ville:1.05,pays:1.1}[niv];return Math.round(v*(1+(S.cfg.hausse[p.id]||0)/100)/5)*5}
 const VILLES=["Abobo","Adjamé","Anyama","Attécoubé","Bingerville","Cocody","Koumassi","Marcory","Plateau","Port-Bouët","Songon","Treichville","Yopougon","Abengourou","Aboisso","Adzopé","Agboville","Bondoukou","Bouaflé","Bouaké","Bouna","Boundiali","Dabou","Daloa","Danané","Dimbokro","Divo","Duékoué","Ferkessédougou","Gagnoa","Grand-Bassam","Guiglo","Issia","Katiola","Korhogo","Man","Odienné","Oumé","San-Pédro","Sassandra","Séguéla","Sinfra","Soubré","Tiassalé","Touba","Toumodi","Yamoussoukro"];
-const MOIS={riz:30,sardine:18,poisec:6,igname:15,viande:10,poulet:6,oeuf:30},ACHAT={tomate:[5,7],oeuf:[30,30]};
+const MOIS={riz:30,rizbrise:30,rizdinor:30,sardine:18,poisec:6,igname:15,viande:10,poulet:6,oeuf:30},ACHAT={tomate:[5,7],oeuf:[30,30]};
 const sansLim=p=>p.id==="tomate";
 const regle=p=>p.id==="oeuf"?{sup:S.cfg.fam[5].sup,frais:0,mois:0}:S.cfg.fam[p.f];
 const maxi=(p,t)=>p.id==="oeuf"?addM(t,1):p.f===4?t+7*DAY:p.f===2?addM(t,6):p.f===3?addM(t,4):p.f===5?addM(t,12):Infinity;
@@ -122,7 +175,7 @@ const places=p=>p.u?[1,10,30].map(n=>n+(n>1?" pièces : ":" pièce : ")+nb(pl(p,
 const photo=p=>`<div class="photo">${S.cfg.photo[p.id]?`<img src="${esc(S.cfg.photo[p.id])}" alt="${esc(p.n)}">`:`${p.e}<small>Photo à ajouter</small>`}${S.cfg.photo[p.id]?"<small>Photo d'exemple</small>":""}</div>`;
 const zone=(niv,com)=>({commune:"seulement à "+esc(com||"ta commune"),ville:"seulement dans la ville de "+esc(com||"ton choix"),pays:"dans tout le pays"})[niv];
 const used=t=>S.items.filter(i=>type(prod(i.pid))===t).reduce((a,i)=>a+pl(prod(i.pid),i.kg),0);
-const cap=t=>BASE[t]+BLOC*(S.cof[t]?S.cof[t].plus:0);
+const cap=t=>placesT(t)+BLOC*(S.cof[t]?S.cof[t].plus:0);
 const late=t=>S.cof[t]&&now()>S.cof[t].fin;
 function recu(txt,m,o){S.recus.unshift(Object.assign({t:now(),txt,m},o))}
 const CL={nom:"Ton nom",tel:"Ton numéro",quartier:"Ton quartier"};
@@ -155,7 +208,7 @@ function pertes(){
 const dans=t=>S.items.filter(i=>type(prod(i.pid))===t),val=l=>l.reduce((a,i)=>a+i.kg*i.pu,0),sans=[];
 for(const t of ["N","F"]){const c=S.cof[t];if(!c||now()<=c.fin+7*DAY)continue;
  const l=dans(t);
- if(val(l)<S.cfg.coffre[t]){if(l.length)recu(TN[t]+" non payé : tes aliments valaient moins que le coffre, tout est retiré.",0);
+ if(val(l)<prixT(t)){if(l.length)recu(TN[t]+" non payé : tes aliments valaient moins que le coffre, tout est retiré.",0);
   S.items=S.items.filter(i=>!l.includes(i));delete S.cof[t];S.agr[t]=0}
  else sans.push(t)}
 const retard=S.items.some(i=>now()>i.du+7*DAY||(now()>i.du&&sans.includes(type(prod(i.pid)))));
@@ -164,7 +217,7 @@ let pris=0;
 if(retard){const x=penalite();pris=x.val;
  S.items.forEach(i=>{if(now()>i.du){i.t=now();i.du=echeance(prod(i.pid),now())}});
  recu("Délai dépassé : 30 % retirés sur tous tes aliments ("+x.txt+", valeur "+F(x.val)+").",0)}
-for(const t of sans){const c=S.cof[t],prix=S.cfg.coffre[t],deja=Math.min(pris,prix),manque=prix-deja;pris-=deja;
+for(const t of sans){const c=S.cof[t],prix=prixT(t),deja=Math.min(pris,prix),manque=prix-deja;pris-=deja;
  const txt=manque>0?prendre(dans(t),manque):"";c.fin=addM(now(),1);c.plus=0;
  recu(TN[t]+" payé avec tes aliments ("+F(prix)+")"+(txt?" : "+txt+" retirés":"")+". Payé jusqu'au "+date(c.fin)+".",0)}}
 function facture(){
@@ -178,7 +231,7 @@ for(const t of ["N","F"]){
  const req=pt>0;let m=has?0:(S.mo[t]||(req?1:0));
  if(!req&&!S.agr[t]&&!m)continue;
  const extra=Math.max(S.agr[t],Math.ceil((used(t)+pt-cap(t)-1e-6)/BLOC),0);
- if(!has){const u=S.cfg.coffre[t]-(deux&&!duo?S.cfg.remise:0);add(TN[t]+" ("+BASE[t]+" places) × "+m+" mois"+(duo?" (−20 %)":m===12?" (−15 %)":""),u*m*(duo?.8:AN(m)))}
+ if(!has){const u=prixT(t)-(deux&&!duo?S.cfg.remise:0);add(TN[t]+" "+TAILLE[taille(t)].toLowerCase()+" ("+placesT(t)+" places) × "+m+" mois"+(duo?" (−20 %)":m===12?" (−15 %)":""),u*m*(duo?.8:AN(m)))}
  else m=Math.max(1,Math.ceil((has.fin-now())/(31*DAY)));
  if(extra)add("+"+extra*BLOC+" places "+TN[t]+" × "+m+" mois",extra*S.cfg.plus*m);
  need[t]={extra,m}}
@@ -201,19 +254,21 @@ buy(id){const p=prod(id),kg=parseFloat(document.getElementById("q_"+id).value.re
  S.cart.push({k:S.n++,pid:id,kg,niv,com:S.commune,pu:prix(p,niv)});dernier=id;toast("Ajouté au panier ✅")},
 del(k){S.cart=S.cart.filter(c=>c.k!=k)},
 mo(v,t){S.mo[t]=+v},
+taille(v){const [t,z]=v.split(":");S.taille[t]=z},
+rayon(v){S.rayon=v;setTimeout(()=>scrollTo(0,0))},
 ren(v,t){S.ren[t]=+v},
 suite(){const k=manque();if(k)demander(k)},
 delagr(){S.agr={N:0,F:0}},
 pay(){for(const t of ["N","F"])if(late(t)&&S.cart.some(c=>type(prod(c.pid))===t))return toast("Paie d'abord ton "+TN[t]+".");
  const f=facture();if(!f.L.length)return;
  const k=manque();if(k&&S.cart.length)return demander(k);
- for(const t in f.need){if(!S.cof[t])S.cof[t]={plus:0,fin:addM(now(),f.need[t].m)};S.cof[t].plus+=f.need[t].extra}
+ for(const t in f.need){if(!S.cof[t])S.cof[t]={s:taille(t),plus:0,fin:addM(now(),f.need[t].m)};S.cof[t].plus+=f.need[t].extra}
  for(const c of S.cart){const p=prod(c.pid);S.items.push({k:S.n++,pid:c.pid,kg:c.kg,pu:c.pu,niv:c.niv,com:c.com,t:now(),du:echeance(p,now())});S.achats.push({pid:c.pid,q:c.kg,t:now()})}
  recu(f.L.map(l=>l[0]).join(" ; "),f.tot);noter("commande",f.L.map(l=>l[0]).join(" ; "),f.tot);S.cart=[];S.agr={N:0,F:0};S.mo={N:0,F:0};S.voirRecu=true;toast("Payé ✅ Regarde ton reçu.");go("coffre")},
-renew2(){let m=0,fin=[];for(const t of ["N","F"]){const c=S.cof[t];if(!used(t))c.plus=0;m+=(S.cfg.coffre[t]*.8+c.plus*S.cfg.plus)*12;c.fin=addM(c.fin,12);fin.push(TN[t]+" jusqu'au "+date(c.fin))}recu("Les 2 coffres : 12 mois (−20 %). "+fin.join(" ; "),m);toast("Les 2 coffres sont payés ✅")},
+renew2(){let m=0,fin=[];for(const t of ["N","F"]){const c=S.cof[t];if(!used(t))c.plus=0;m+=(prixT(t)*.8+c.plus*S.cfg.plus)*12;c.fin=addM(c.fin,12);fin.push(TN[t]+" jusqu'au "+date(c.fin))}recu("Les 2 coffres : 12 mois (−20 %). "+fin.join(" ; "),m);toast("Les 2 coffres sont payés ✅")},
 agr(t){S.agr[t]++;go("panier")},
 renew(t){const c=S.cof[t];if(!used(t))c.plus=0;
- const two=S.cof.N&&S.cof.F,m=((S.cfg.coffre[t]-(two?S.cfg.remise:0))*AN(S.ren[t])+c.plus*S.cfg.plus)*S.ren[t];
+ const two=S.cof.N&&S.cof.F,m=((prixT(t)-(two?S.cfg.remise:0))*AN(S.ren[t])+c.plus*S.cfg.plus)*S.ren[t];
  c.fin=addM(c.fin,S.ren[t]);recu(TN[t]+" : "+S.ren[t]+" mois, payé jusqu'au "+date(c.fin),m);toast("Coffre payé ✅")},
 keep(k){const i=S.items.find(i=>i.k==k),p=prod(i.pid),r=regle(p);
  if(!r.frais||fini(i))return;
@@ -252,18 +307,18 @@ const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}
 const jauge=t=>{const u=used(t)+S.cart.filter(c=>type(prod(c.pid))===t).reduce((a,c)=>a+pl(prod(c.pid),c.kg),0),m=cap(t)+BLOC*Math.max(S.agr[t],Math.ceil((u-cap(t)-1e-6)/BLOC),0);
  return `<div>${N2(u)} sur ${m} places prises. <b>Il te reste ${nb(Math.max(0,m-u))}.</b></div><progress max="${m}" value="${u}"></progress>`};
 const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">12 mois : 15 % de moins sur un coffre, 20 % sur les deux pris ensemble.</p>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
- return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(S.cfg.coffre[t])}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}${req?jauge(t):""}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
+ return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(prixT(t))}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+`<div class="choix">${["P","M","G"].map(z=>`<button data-a="taille" data-v="${t}:${z}" aria-pressed="${taille(t)===z}">${TAILLE[z]}<br><small>${BASE[t][z]} places<br>${F(prixT(t,z))}</small></button>`).join("")}</div>`+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}${req?jauge(t):""}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const V={
-catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ton prix ▾"}</button>`+P.map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
+catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<div class="tete"><button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ton prix ▾"}</button>`+`<div class="rayons">${Object.keys(RAYONS).map(r=>`<button data-a="rayon" data-v="${r}" aria-pressed="${r===S.rayon}">${RAYONS[r]} ${r}</button>`).join("")}</div></div>`+P.filter(p=>dansRayon(p,S.rayon)).map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
 <div>${S.choisi?`<b id="v_${p.id}">${F(prix(p,S.niv))}</b> <span class="m">/ ${un(p)} · prix ${NIV[S.niv].toLowerCase()}</span>`:`<span class="m">Choisis d'abord ton prix</span>`}</div>
 <div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="q_${p.id}" inputmode="decimal" size="4" value="1"></label>${btn("buy",p.id,"Ajouter au panier")}</div>
-<details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>${regle(p).frais?"Gardé "+regle(p).mois+" mois, puis frais pour continuer":p.id==="oeuf"?"À retirer en 1 mois":"À retirer en 1 semaine"}<br>Place prise (coffre Normal 50, Frigo 30) : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")},
+<details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>${regle(p).frais?"Gardé "+regle(p).mois+" mois, puis frais pour continuer":p.id==="oeuf"?"À retirer en 1 mois":"À retirer en 1 semaine"}<br>Place prise (coffres : Normal 30, 50 ou 80 ; Frigo 15, 30 ou 50) : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")+(BIENTOT[S.rayon]?`<div class="c m"><b>Bientôt :</b> ${BIENTOT[S.rayon].join(", ")}</div>`:"")},
 panier(){const f=facture();
  const art=S.cart.length||S.agr.N||S.agr.F?`<div class="c">${S.cart.map(c=>`<div class="row"><span>${prod(c.pid).n} : ${Q(prod(c.pid),c.kg)}</span>${btn("del",c.k,"Retirer")}</div>`).join("")}${S.agr.N||S.agr.F?`<div class="row"><span>Places en plus demandées</span>${btn("delagr","","Annuler")}</div>`:""}</div>`:"<p>Aucun produit dans le panier.</p>";
  const coord=S.cart.length?`<div class="c champ"><b>Tes informations</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}<div class="m">Essai : aucun vrai argent. Ton nom, ton numéro et ton quartier sont envoyés au responsable de MmMm pour ta commande.</div></div>`:"";
  return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">⏰ Délai d'un aliment dépassé : 7 jours pour payer ou retirer. Sinon 30 % de tous tes aliments sont retirés. Sans coffre, une partie de ces 30 % paie ton coffre.<br>📦 Coffre non payé depuis plus de 7 jours : on prend dans tes aliments juste le prix du coffre. Si tes aliments valent moins, tout est retiré.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div><button id="payer" class="payer" data-a="pay">Payer ${F(f.tot)} (essai)</button>`:"")},
 coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length)return "<h2>Mon coffre</h2><p>Tu n'as pas encore de coffre. Choisis un produit dans le Catalogue : le bon coffre est ajouté tout seul au paiement.</p>";
- const ret=S.items.filter(i=>now()>i.du);return etapes(3)+"<h2>Mon coffre</h2>"+(ret.length?`<div class="c"><b class="bad">📩 Message : délai dépassé</b><p>${ret.map(i=>prod(i.pid).n).join(", ")} : ${ret.some(i=>!fini(i))?"paie ou retire":"retire"} avant le <b>${date(Math.min(...ret.map(i=>i.du))+7*DAY)}</b>. Sinon <b>30 %</b> de tous tes aliments sont retirés.</p></div>`:"")+(ts.length===2?btn("renew2","","Payer les 2 coffres, 12 mois (−20 %) : "+F(["N","F"].reduce((a,t)=>a+(S.cfg.coffre[t]*.8+(used(t)?S.cof[t].plus:0)*S.cfg.plus)*12,0)),"payer"):"")+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
+ const ret=S.items.filter(i=>now()>i.du);return etapes(3)+"<h2>Mon coffre</h2>"+(ret.length?`<div class="c"><b class="bad">📩 Message : délai dépassé</b><p>${ret.map(i=>prod(i.pid).n).join(", ")} : ${ret.some(i=>!fini(i))?"paie ou retire":"retire"} avant le <b>${date(Math.min(...ret.map(i=>i.du))+7*DAY)}</b>. Sinon <b>30 %</b> de tous tes aliments sont retirés.</p></div>`:"")+(ts.length===2?btn("renew2","","Payer les 2 coffres, 12 mois (−20 %) : "+F(["N","F"].reduce((a,t)=>a+(prixT(t)*.8+(used(t)?S.cof[t].plus:0)*S.cfg.plus)*12,0)),"payer"):"")+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
  return `<div class="c big"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><div class="${late(t)?"bad":"ok"}">${late(t)?"⚠️ En retard depuis le":"✅ Payé jusqu'au"} ${date(c.fin)}</div><div>${N2(used(t))} sur ${cap(t)} places prises</div><div><b>Il te reste ${nb(Math.max(0,cap(t)-used(t)))}</b></div><progress max="${cap(t)}" value="${used(t)}"></progress>
  ${moisSel("ren",t,S.ren[t])}<div class="row">${btn("renew",t,"Payer le coffre")}${btn("agr",t,"+10 places (1 000 F/mois)")}</div></div>`+l.map(i=>{const p=prod(i.pid),r=regle(p),g=gratuit(p),plus=Math.max(0,i.kg-g),stop=fini(i),passe=now()>i.du,urgent=passe||(stop&&i.du-now()<7*DAY);
  return `<div class="c"><details id="d_${i.k}"><summary><b>${p.e} ${p.n} : ${Q(p,i.kg)}</b> <span class="${urgent?"bad":"ok"}">${passe?"📩 Délai dépassé":urgent?"⚠️ À retirer vite":"🟢 Retrait possible"}</span></summary>
@@ -271,7 +326,7 @@ coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length)return "<h2>Mon co
  <div class="m">${sansLim(p)?"Pas de limite de retrait.":"Sans supplément maintenant : "+Q(p,g)+"."}</div><div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="r_${i.k}" inputmode="decimal" size="4"></label>${btn("out",i.k,"Retirer")}</div>${btn("all",i.k,plus?"Tout retirer : supplément "+F(plus*i.pu*r.sup/100):"Tout retirer (sans supplément)")}
  <div class="m">${stop?"À retirer avant le "+date(i.du):"Gardé jusqu'au "+date(i.du)}</div>${r.frais&&!stop?btn("keep",i.k,"Garder plus longtemps : "+F(i.pu*i.kg*r.frais/100)):""}</details></div>`}).join("")}).join("")},
 recus(){return "<h2>Reçus</h2>"+(S.recus.map(r=>`<div class="c"><div class="row"><span class="m">${date(r.t)}</span><b>${F(r.m)}</b></div>${r.txt}</div>`).join("")||"<p>Aucun reçu.</p>")},
-regles(){return `<h2>Règles</h2><div class="c"><p>✅ Le coffre se paie chaque mois.</p><p>⏰ Délai d'un aliment dépassé : 7 jours pour payer ou retirer. Sinon <b>30 %</b> de tous tes aliments sont retirés.</p><p>📦 Si tu n'as plus de coffre, une partie de ces 30 % paie ton coffre pour 1 mois (sans places en plus).</p><p>💳 Coffre non payé depuis plus de 7 jours : on prend dans tes aliments juste le prix du coffre pour 1 mois. ❌ Si tes aliments valent moins que le coffre, tout est retiré.</p><p>✅ Retrait sans supplément : la quantité de chaque semaine.</p><p>💰 Au-dessus : supplément seulement sur ce qui dépasse.</p><p>🕕 Demande avant 18 h : retrait le lendemain, matin ou soir.</p><p>🚚 Prix de la livraison : pas encore fixé.</p></div><details id="d_plus" class="c"><summary><b>Voir plus</b></summary><p>📍 Prix <b>Commune</b> : tu as tes produits seulement dans cette commune.</p><p>🏙️ Prix <b>Ville</b> : seulement dans cette ville.</p><p>🇨🇮 Prix <b>Pays</b> : dans tout le pays.</p><p>✅ Au kilo : tu peux prendre une partie. À la pièce : pièces entières.</p><p>🔒 Si le prix du marché change après ton achat, tu ne paies rien de plus.</p><p>✅ Un coffre vide revient à sa taille de départ au paiement suivant.</p><p>📦 Coffre Normal : 50 places. ❄️ Frigo : 30 places. 1 place = 1 kg. Les produits légers mais gros comptent selon leur taille.</p>`+Object.keys(FAM).map(f=>{const r=S.cfg.fam[f];return `<p><b>${FAM[f]}</b><br><span class="m">Coffre ${f<4?"Normal":"Frigo"} · Supplément au-dessus de la limite : ${r.sup} % · ${r.frais?"Conservation : "+r.frais+" % tous les "+r.mois+" mois":"Pas de frais, à retirer en 1 semaine"}</span></p>`}).join("")+`<p><b>Sans supplément</b></p>${P.map(p=>`<div class="row"><span>${p.n}</span><span>${sansLim(p)?"sans limite":Q(p,lim(p))+" / semaine, "+Q(p,MOIS[p.id])+" / mois"}</span></div>`).join("")}<p>Maximum de garde : poisson fumé 6 mois, igname 4 mois, viande et poulet 12 mois, œufs 1 mois, tomates 1 semaine.</p><p>Achat limité : tomates 5 kg par semaine, œufs 30 par mois.</p><p class="m">Chiffres provisoires.</p></details>`},
+regles(){return `<h2>Règles</h2><div class="c"><p>✅ Le coffre se paie chaque mois.</p><p>⏰ Délai d'un aliment dépassé : 7 jours pour payer ou retirer. Sinon <b>30 %</b> de tous tes aliments sont retirés.</p><p>📦 Si tu n'as plus de coffre, une partie de ces 30 % paie ton coffre pour 1 mois (sans places en plus).</p><p>💳 Coffre non payé depuis plus de 7 jours : on prend dans tes aliments juste le prix du coffre pour 1 mois. ❌ Si tes aliments valent moins que le coffre, tout est retiré.</p><p>✅ Retrait sans supplément : la quantité de chaque semaine.</p><p>💰 Au-dessus : supplément seulement sur ce qui dépasse.</p><p>🕕 Demande avant 18 h : retrait le lendemain, matin ou soir.</p><p>🚚 Prix de la livraison : pas encore fixé.</p></div><details id="d_plus" class="c"><summary><b>Voir plus</b></summary><p>📍 Prix <b>Commune</b> : tu as tes produits seulement dans cette commune.</p><p>🏙️ Prix <b>Ville</b> : seulement dans cette ville.</p><p>🇨🇮 Prix <b>Pays</b> : dans tout le pays.</p><p>✅ Au kilo : tu peux prendre une partie. À la pièce : pièces entières.</p><p>🔒 Si le prix du marché change après ton achat, tu ne paies rien de plus.</p><p>✅ Un coffre vide revient à sa taille de départ au paiement suivant.</p><p>📦 Coffre Normal : 30, 50 ou 80 places. ❄️ Frigo : 15, 30 ou 50 places. 1 place = 1 kg. Les produits légers mais gros comptent selon leur taille.</p>`+Object.keys(FAM).map(f=>{const r=S.cfg.fam[f];return `<p><b>${FAM[f]}</b><br><span class="m">Coffre ${f<4?"Normal":"Frigo"} · Supplément au-dessus de la limite : ${r.sup} % · ${r.frais?"Conservation : "+r.frais+" % tous les "+r.mois+" mois":"Pas de frais, à retirer en 1 semaine"}</span></p>`}).join("")+`<p><b>Sans supplément</b></p>${P.map(p=>`<div class="row"><span>${p.n}</span><span>${sansLim(p)?"sans limite":Q(p,lim(p))+" / semaine, "+Q(p,MOIS[p.id])+" / mois"}</span></div>`).join("")}<p>Maximum de garde : poisson fumé 6 mois, igname 4 mois, viande et poulet 12 mois, œufs 1 mois, tomates 1 semaine.</p><p>Achat limité : tomates 5 kg par semaine, œufs 30 par mois.</p><p class="m">Chiffres provisoires.</p></details>`},
 aide(){return `<h2>Aide</h2><div class="c"><label><select id="mt"><option>Réclamation</option><option>Demander un article</option></select></label><textarea id="msg" rows="3" cols="30" maxlength="300" placeholder="Écris ici"></textarea>${["nom","tel"].map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':'autocomplete="name"'}></label>`).join("")}${btn("msg","","Envoyer mon message","p")}<p class="m">Ton nom, ton numéro et ton message sont envoyés au responsable de MmMm.</p></div>`+S.msgs.map(m=>`<div class="c"><b>${esc(m.type)}</b> <span class="m">${date(m.t)}</span><br>${esc(m.txt)}</div>`).join("")},
 reglages(){if(!open)return `<h2>Réservé</h2><label>${S.cfg.pin?"Ton code":"Choisis un code à 4 chiffres"} <input id="pin" type="password" inputmode="numeric" maxlength="4" size="5"></label>${btn("unlock","","Entrer")}`;
  const txt=(path,v,l)=>`<label>${l} <input data-t="${path}" value="${esc(v)}" maxlength="40" size="14"></label>`;
@@ -283,7 +338,7 @@ reglages(){if(!open)return `<h2>Réservé</h2><label>${S.cfg.pin?"Ton code":"Cho
  <div class="c"><b>Produits légers mais gros</b><div class="m">Remplis un seau de 10 litres. Écris combien il contient (kilos ou pièces). 0 = compter seulement le poids.</div>${P.map(p=>num("seau."+p.id,S.cfg.seau[p.id]||0,p.n)).join("")}</div>
  <div class="c"><b>Gratuit par semaine (kilos ou pièces)</b>${P.map(p=>num("lim."+p.id,lim(p),p.n)).join("")}</div>
  <div class="c"><b>Hausse du prix de vente cette semaine (%)</b>${P.map(p=>num("hausse."+p.id,S.cfg.hausse[p.id]||0,p.n)).join("")}</div>
- <div class="c"><b>Coffres (FCFA par mois)</b>${num("coffre.N",S.cfg.coffre.N,"Normal")}${num("coffre.F",S.cfg.coffre.F,"Frigo")}${num("plus",S.cfg.plus,"+10 places")}${num("remise",S.cfg.remise,"Remise par coffre si 2")}</div>`+Object.keys(FAM).map(f=>{const r=S.cfg.fam[f];return `<div class="c"><b>${FAM[f]}</b>${num("fam."+f+".sup",r.sup,"Frais si tout d'un coup (%)")}${num("fam."+f+".frais",r.frais,"Conservation %")}${num("fam."+f+".mois",r.mois,"Tous les (mois)")}</div>`}).join("")+
+ <div class="c"><b>Coffres (FCFA par mois)</b>${num("cp.N",S.cfg.cp.N,"Normal petit")}${num("coffre.N",S.cfg.coffre.N,"Normal moyen")}${num("cg.N",S.cfg.cg.N,"Normal grand")}${num("cp.F",S.cfg.cp.F,"Frigo petit")}${num("coffre.F",S.cfg.coffre.F,"Frigo moyen")}${num("cg.F",S.cfg.cg.F,"Frigo grand")}${num("plus",S.cfg.plus,"+10 places")}${num("remise",S.cfg.remise,"Remise par coffre si 2")}</div>`+Object.keys(FAM).map(f=>{const r=S.cfg.fam[f];return `<div class="c"><b>${FAM[f]}</b>${num("fam."+f+".sup",r.sup,"Frais si tout d'un coup (%)")}${num("fam."+f+".frais",r.frais,"Conservation %")}${num("fam."+f+".mois",r.mois,"Tous les (mois)")}</div>`}).join("")+
  `<div class="c"><b>Avancer le temps</b> <div class="m">Date de l'essai : ${date(now())}</div><div class="row">${btn("jours",7,"+7 jours")}${btn("jours",30,"+30 jours")}</div>${btn("reset","","Tout effacer")}</div>`}
 };
 const NAV={catalogue:"Catalogue",panier:"Panier",coffre:"Mon coffre",recus:"Reçus"};
@@ -316,8 +371,10 @@ function render(){pertes();save();
  document.getElementById("nav").innerHTML=Object.keys(NAV).map(k=>`<button data-go="${k}" ${k===page?'aria-current="page"':""}><i>${ICO[k]}</i>${NAV[k].replace("Mon coffre","Coffre")}${k==="panier"&&S.cart.length?" ("+S.cart.length+")":""}</button>`).join("")+`<button data-plus="1" aria-expanded="${plus}"><i>☰</i>Plus</button>`+(plus?`<div id="sous">${[["regles","Règles"],["aide","Aide"]].map(([k,n])=>`<button data-go="${k}">${n}</button>`).join("")}</div>`:"");
  document.documentElement.classList.toggle("fil",page==="catalogue");
  if(page==="recus")S.voirRecu=false;
+ const gx=document.querySelector(".rayons")?.scrollLeft||0;
  const ouverts=[...document.querySelectorAll("#main details[open]")].map(d=>d.id);
  document.getElementById("main").innerHTML=V[page]();ouverts.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
+ const rr=document.querySelector(".rayons");if(rr)rr.scrollLeft=gx;
  clignote()}
 function go(p){if(p!=="reglages")open=false;page=V.hasOwnProperty(p)?p:"catalogue";try{history.replaceState(null,"","#"+page)}catch(e){}render();scrollTo(0,0)}
 document.getElementById("logo").addEventListener("click",()=>{const t=Date.now();taps=taps.filter(x=>t-x<3000);taps.push(t);if(taps.length>=5){taps=[];go("reglages")}});
