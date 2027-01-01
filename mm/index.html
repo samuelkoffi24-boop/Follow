@@ -60,9 +60,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #logo{flex-direction:row;justify-content:center;text-align:left;padding:6px 14px}
 #logo img{width:46px;padding:4px!important;border-radius:10px!important}
 #logo .m{font-size:13px}
-html.fil{scroll-snap-type:y proximity;scroll-padding-top:128px}
+html.fil{scroll-snap-type:y proximity;scroll-padding-top:150px}
 html.fil main .tete{position:sticky;top:0;z-index:1;background:var(--bg);padding:6px 0}
 html.fil main button.ou{margin:0 0 6px}
+main .zl{text-align:center;margin:0 0 6px}
 .reel{scroll-snap-align:start;display:flex;flex-direction:column;min-height:calc(100vh - 240px);min-height:calc(100svh - 240px)}
 .reel .photo{flex:1;min-height:150px;height:auto;font-size:110px}
 </style>
@@ -309,7 +310,7 @@ const jauge=t=>{const u=used(t)+S.cart.filter(c=>type(prod(c.pid))===t).reduce((
 const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">12 mois : 15 % de moins sur un coffre, 20 % sur les deux pris ensemble.</p>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
  return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(prixT(t))}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+`<div class="choix">${["P","M","G"].map(z=>`<button data-a="taille" data-v="${t}:${z}" aria-pressed="${taille(t)===z}">${TAILLE[z]}<br><small>${BASE[t][z]} places<br>${F(prixT(t,z))}</small></button>`).join("")}</div>`+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}${req?jauge(t):""}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const V={
-catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<div class="tete"><button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ton prix ▾"}</button>`+`<div class="rayons">${Object.keys(RAYONS).map(r=>`<button data-a="rayon" data-v="${r}" aria-pressed="${r===S.rayon}">${RAYONS[r]} ${r}</button>`).join("")}</div></div>`+P.filter(p=>dansRayon(p,S.rayon)).map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
+catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<div class="tete"><button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ta zone de livraison ▾"}</button>`+(S.choisi?`<div class="m zl">🚚 Livraison ${zone(S.niv,S.commune)}</div>`:"")+`<div class="rayons">${Object.keys(RAYONS).map(r=>`<button data-a="rayon" data-v="${r}" aria-pressed="${r===S.rayon}">${RAYONS[r]} ${r}</button>`).join("")}</div></div>`+P.filter(p=>dansRayon(p,S.rayon)).map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
 <div>${S.choisi?`<b id="v_${p.id}">${F(prix(p,S.niv))}</b> <span class="m">/ ${un(p)} · prix ${NIV[S.niv].toLowerCase()}</span>`:`<span class="m">Choisis d'abord ton prix</span>`}</div>
 <div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="q_${p.id}" inputmode="decimal" size="4" value="1"></label>${btn("buy",p.id,"Ajouter au panier")}</div>
 <details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>${regle(p).frais?"Gardé "+regle(p).mois+" mois, puis frais pour continuer":p.id==="oeuf"?"À retirer en 1 mois":"À retirer en 1 semaine"}<br>Place prise (coffres : Normal 30, 50 ou 80 ; Frigo 15, 30 ou 50) : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")+(BIENTOT[S.rayon]?`<div class="c m"><b>Bientôt :</b> ${BIENTOT[S.rayon].join(", ")}</div>`:"")},
@@ -343,17 +344,19 @@ reglages(){if(!open)return `<h2>Réservé</h2><label>${S.cfg.pin?"Ton code":"Cho
 };
 const NAV={catalogue:"Catalogue",panier:"Panier",coffre:"Mon coffre",recus:"Reçus"};
 const COMMUNES=["Abobo","Adjamé","Anyama","Attécoubé","Bingerville","Cocody","Koumassi","Marcory","Plateau","Port-Bouët","Songon","Treichville","Yopougon"];
-const LIEUX={commune:{ic:"📍",q:"Ta commune ?",l:COMMUNES},ville:{ic:"🏙️",q:"Ta ville ?",l:["Abidjan",...VILLES.filter(v=>!COMMUNES.includes(v))]},pays:{ic:"🇨🇮",q:"Ton pays ?",l:["Côte d'Ivoire"]}};
+const LIEUX={commune:{ic:"📍",q:"Dans quelle commune veux-tu être livré ?",l:COMMUNES},ville:{ic:"🏙️",q:"Dans quelle ville veux-tu être livré ?",l:["Abidjan",...VILLES.filter(v=>!COMMUNES.includes(v))]},pays:{ic:"🇨🇮",q:"Ton pays ?",l:["Côte d'Ivoire"]}};
+const perimetre=(niv,com)=>({commune:"Tes produits seront livrés <b>seulement dans la commune de "+esc(com)+"</b>. Pas dans les autres communes.",ville:"Tes produits peuvent être livrés <b>partout dans la ville de "+esc(com)+"</b>. Pas dans les autres villes.",pays:"Tes produits peuvent être livrés <b>partout en Côte d'Ivoire</b>."})[niv];
 function choisirLieu(){
  if(document.querySelector("dialog[open]"))return;
- const d=document.createElement("dialog");d.className="lieux";let niv=null;
- const etape1=()=>{d.innerHTML="<h3>Quel prix ?</h3>"+Object.keys(LIEUX).map(n=>`<button type="button" data-n="${n}">${LIEUX[n].ic} ${NIV[n]}</button>`).join("")+'<button type="button" class="x" data-x="1">Fermer</button>'};
+ const d=document.createElement("dialog");d.className="lieux";let niv=null,choix="";
+ const etape1=()=>{d.innerHTML="<h3>Où veux-tu être livré ?</h3><p>Le prix change selon la zone. Choisis là où <b>toi</b> tu veux recevoir tes produits.</p>"+Object.keys(LIEUX).map(n=>`<button type="button" data-n="${n}">${LIEUX[n].ic} ${NIV[n]}<br><small>${{commune:"J'habite ici : livré dans ma commune",ville:"Livré partout dans ma ville",pays:"Livré partout en Côte d'Ivoire"}[n]}</small></button>`).join("")+'<button type="button" class="x" data-x="1">Fermer</button>'};
  const etape2=()=>{const c=LIEUX[niv];d.innerHTML=`<h3>${c.q}</h3>`+c.l.map(v=>`<button type="button" data-v="${esc(v)}">${esc(v)}</button>`).join("")+(niv==="pays"?"":'<button type="button" data-autre="1">✏️ Autre nom…</button>')+'<button type="button" class="x" data-retour="1">← Retour</button>';d.scrollTop=0};
  d.onclick=e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();
   if(b.dataset.x)return d.close();if(b.dataset.retour)return etape1();
   if(b.dataset.n){niv=b.dataset.n;return etape2()}
+  if(b.dataset.ok){S.niv=niv;S.commune=choix;S.choisi=true;d.close();return render()}
   let v=b.dataset.v;if(b.dataset.autre)v=(prompt("Écris son nom")||"").trim();if(!v)return;
-  S.niv=niv;S.commune=v.slice(0,40);S.choisi=true;d.close();render()};
+  choix=v.slice(0,40);d.innerHTML=`<h3>📍 ${esc(choix)}</h3><p>${perimetre(niv,choix)}</p><p class="m">Si tu veux être livré ailleurs, change de zone.</p><button type="button" data-ok="1">✅ Oui, livrez-moi là</button><button type="button" class="x" data-retour="1">← Changer</button>`;d.scrollTop=0};
  d.onclose=()=>d.remove();etape1();document.body.appendChild(d);d.showModal()}
 let page="catalogue",open=false,taps=[],plus=false;
 const coms=()=>`<datalist id="coms">${VILLES.map(v=>`<option value="${v}">`).join("")}</datalist>`;
