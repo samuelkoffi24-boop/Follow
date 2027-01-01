@@ -66,6 +66,8 @@ html.fil main button.ou{margin:0 0 6px}
 main .zl{text-align:center;margin:0 0 6px}
 .reel{scroll-snap-align:start;display:flex;flex-direction:column;min-height:calc(100vh - 240px);min-height:calc(100svh - 240px)}
 .reel .photo{flex:1;min-height:150px;height:auto;font-size:110px}
+main button.versp{position:fixed;left:14px;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));max-width:570px;margin:auto;z-index:2;font-size:20px;padding:14px}
+html.fil #toast{bottom:calc(158px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -225,11 +227,28 @@ async function tirer(){if(!S.compte)return;if(S.sale)return pousser();try{const 
 addEventListener("online",tirer);setTimeout(tirer,2000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tirer()});
 let occupe=false;
+let codeTape="";
+const facile=c=>/^(\d)\1+$/.test(c)||"0123456789".includes(c)||"9876543210".includes(c);
+const messageErreur=e=>{const c=e&&e.code||"";return /wrong-password|user-not-found|invalid-credential|invalid-login/.test(c)?"Numéro ou code faux.":c==="auth/too-many-requests"?"Trop d'essais. Réessaie plus tard.":c==="PERMISSION_DENIED"||/permission/i.test(e&&e.message||"")?"La sauvegarde n'est pas encore activée.":"Pas de connexion. Réessaie."};
+async function inscrirePayer(){if(occupe)return;
+ const tel=numero(S.client.tel),e=document.getElementById("c_code"),code=(e?e.value:codeTape).trim();
+ if(!tel){toast("Écris ton numéro à 10 chiffres.");document.getElementById("cl_tel")?.focus();return}
+ if(!/^\d{6}$/.test(code)){toast("Choisis un code secret de 6 chiffres.");e?.scrollIntoView({block:"center"});e?.focus();return}
+ occupe=true;toast("Patiente…");
+ try{const db=await enLigne(),a=firebase.auth();let ancien=false;
+  try{await a.createUserWithEmailAndPassword(mail(tel),code)}
+  catch(x){if(x.code!=="auth/email-already-in-use")throw x;
+   if(facile(code))throw{code:"auth/invalid-credential"};await a.signInWithEmailAndPassword(mail(tel),code);ancien=true}
+  S.compte=tel;const v=(await monNoeud(db).get()).val();codeTape="";occupe=false;
+  if(v){const panier=S.cart,client=S.client,niv=S.niv,com=S.commune;appliquer(v);S.cart=panier;S.client=client;S.niv=niv;S.commune=com;S.choisi=true;
+   go("panier");return toast("Te voilà connecté. Vérifie puis touche Payer.")}
+  S.vu="";S.sale=true;if(page!=="panier")return render();A.pay();render();pousser()
+ }catch(x){S.compte=undefined;occupe=false;toast(messageErreur(x))}}
 async function entrer(nouveau){if(occupe)return;
  const tel=numero(document.getElementById("c_tel").value),code=document.getElementById("c_code").value.trim();
  if(!tel)return toast("Écris ton numéro à 10 chiffres.");
  if(!/^\d{6}$/.test(code))return toast("Le code secret a 6 chiffres.");
- if(nouveau&&(/^(\d)\1+$/.test(code)||"0123456789".includes(code)||"9876543210".includes(code)))return toast("Ce code est trop facile. Choisis-en un autre.");
+ if(nouveau&&facile(code))return toast("Ce code est trop facile. Choisis-en un autre.");
  occupe=true;toast("Patiente…");
  try{const db=await enLigne(),a=firebase.auth();
   if(nouveau)await a.createUserWithEmailAndPassword(mail(tel),code);else await a.signInWithEmailAndPassword(mail(tel),code);
@@ -300,7 +319,7 @@ delagr(){S.agr={N:0,F:0}},
 pay(){for(const t of ["N","F"])if(late(t)&&S.cart.some(c=>type(prod(c.pid))===t))return toast("Paie d'abord ton "+TN[t]+".");
  const f=facture();if(!f.L.length)return;
  const k=manque();if(k&&S.cart.length)return demander(k);
- if(!S.compte){toast("Crée d'abord ton compte pour payer.");S.retour=true;return go("compte")}
+ if(!S.compte){inscrirePayer();return}
  for(const t in f.need){if(!S.cof[t])S.cof[t]={s:taille(t),plus:0,fin:addM(now(),f.need[t].m)};S.cof[t].plus+=f.need[t].extra}
  for(const c of S.cart){const p=prod(c.pid);S.items.push({k:S.n++,pid:c.pid,kg:c.kg,pu:c.pu,niv:c.niv,com:c.com,t:now(),du:echeance(p,now())});S.achats.push({pid:c.pid,q:c.kg,t:now()})}
  recu(f.L.map(l=>l[0]).join(" ; "),f.tot);noter("commande",f.L.map(l=>l[0]).join(" ; "),f.tot);S.cart=[];S.agr={N:0,F:0};S.mo={N:0,F:0};S.voirRecu=true;toast("Payé ✅ Regarde ton reçu.");go("coffre")},
@@ -348,7 +367,7 @@ const btn=(a,v,t,cls,off)=>`<button class="${cls||""}" data-a="${a}" data-v="${e
 const moisSel=(act,t,val,zero)=>`<label>Combien de mois ? <select data-c="${act}" data-t2="${t}">${(zero?[0,1,2,3,6,12]:[1,2,3,6,12]).map(m=>`<option value="${m}" ${m===val?"selected":""}>${m===12?"12 (−15 %)":m||"Je n'en prends pas"}</option>`).join("")}</select></label>`;
 const jauge=t=>{const u=used(t)+S.cart.filter(c=>type(prod(c.pid))===t).reduce((a,c)=>a+pl(prod(c.pid),c.kg),0),m=cap(t)+BLOC*Math.max(S.agr[t],Math.ceil((u-cap(t)-1e-6)/BLOC),0);
  return `<div>${N2(u)} sur ${m} places prises. <b>Il te reste ${nb(Math.max(0,m-u))}.</b></div><progress max="${m}" value="${u}"></progress>`};
-const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">12 mois : 15 % de moins sur un coffre, 20 % sur les deux pris ensemble.</p>"+["N","F"].map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
+const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">12 mois : 15 % de moins sur un coffre, 20 % sur les deux pris ensemble.</p>"+["N","F"].sort((a,b)=>S.cart.some(x=>type(prod(x.pid))===b)-S.cart.some(x=>type(prod(x.pid))===a)).map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
  return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(prixT(t))}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+`<div class="choix">${["P","M","G"].map(z=>`<button data-a="taille" data-v="${t}:${z}" aria-pressed="${taille(t)===z}">${TAILLE[z]}<br><small>${BASE[t][z]} places<br>${F(prixT(t,z))}</small></button>`).join("")}</div>`+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}${req?jauge(t):""}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const carteCompte=()=>S.compte?"":`<div class="c"><b>🔐 Compte obligatoire</b><div class="m">Crée un compte pour le retrouver, même si tu changes de téléphone.</div><button data-go="compte">Créer mon compte</button></div>`;
 const V={
@@ -357,11 +376,11 @@ compte(){if(S.compte)return `<h2>Mon compte</h2><div class="c"><p>📱 ${esc(S.c
 catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...VILLES];return etapes(1)+`<div class="tete"><button class="ou" data-lieu="1">${S.choisi?"📍 Prix "+NIV[S.niv].toLowerCase()+" : "+esc(S.commune)+" ▾":"👇 Choisis ta zone de livraison ▾"}</button>`+(S.choisi?`<div class="m zl">🚚 Livraison ${zone(S.niv,S.commune)}</div>`:"")+`<div class="rayons">${Object.keys(RAYONS).map(r=>`<button data-a="rayon" data-v="${r}" aria-pressed="${r===S.rayon}">${RAYONS[r]} ${r}</button>`).join("")}</div></div>`+P.filter(p=>dansRayon(p,S.rayon)).map(p=>`<div class="c reel"><div class="row"><b>${p.e} ${p.n}</b><span class="m">${type(p)==="N"?"Coffre Normal":"❄️ Coffre Frigo"}</span></div>${photo(p)}
 <div>${S.choisi?`<b id="v_${p.id}">${F(prix(p,S.niv))}</b> <span class="m">/ ${un(p)} · prix ${NIV[S.niv].toLowerCase()}</span>`:`<span class="m">Choisis d'abord ton prix</span>`}</div>
 <div class="row"><label>${p.u?"Pièces":"Kilos"} <input id="q_${p.id}" inputmode="decimal" size="4" value="1"></label>${btn("buy",p.id,"Ajouter au panier")}</div>
-<details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>${regle(p).frais?"Gardé "+regle(p).mois+" mois, puis frais pour continuer":p.id==="oeuf"?"À retirer en 1 mois":"À retirer en 1 semaine"}<br>Place prise (coffres : Normal 30, 50 ou 80 ; Frigo 15, 30 ou 50) : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")+(BIENTOT[S.rayon]?`<div class="c m"><b>Bientôt :</b> ${BIENTOT[S.rayon].join(", ")}</div>`:"")},
+<details id="d_${p.id}"><summary>Détails</summary><div class="m">${p.i}<br>${regle(p).frais?"Gardé "+regle(p).mois+" mois, puis frais pour continuer":p.id==="oeuf"?"À retirer en 1 mois":"À retirer en 1 semaine"}<br>Place prise (coffres : Normal 30, 50 ou 80 ; Frigo 15, 30 ou 50) : ${places(p)}${p.pc?`<br>1 kg ≈ ${p.pc} pièces`:""}<br>Pays d'origine : ${esc(S.cfg.pays[p.id]||"à compléter")}<br>Région : ${esc(S.cfg.region[p.id]||"à compléter")}</div></details></div>`).join("")+(BIENTOT[S.rayon]?`<div class="c m"><b>Bientôt :</b> ${BIENTOT[S.rayon].join(", ")}</div>`:"")+(S.cart.length?`<button class="versp" data-go="panier">🛒 Voir mon panier (${S.cart.length}) →</button><div style="height:60px"></div>`:"")},
 panier(){const f=facture();
  const art=S.cart.length||S.agr.N||S.agr.F?`<div class="c">${S.cart.map(c=>`<div class="row"><span>${prod(c.pid).n} : ${Q(prod(c.pid),c.kg)}</span>${btn("del",c.k,"Retirer")}</div>`).join("")}${S.agr.N||S.agr.F?`<div class="row"><span>Places en plus demandées</span>${btn("delagr","","Annuler")}</div>`:""}</div>`:"<p>Aucun produit dans le panier.</p>";
- const coord=S.cart.length?`<div class="c champ"><b>Tes informations</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}<div class="m">Essai : aucun vrai argent. Ton nom, ton numéro et ton quartier sont envoyés au responsable de MmMm pour ta commande.</div></div>`:"";
- return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">⏰ Délai d'un aliment dépassé : 7 jours pour payer ou retirer. Sinon 30 % de tous tes aliments sont retirés. Sans coffre, une partie de ces 30 % paie ton coffre.<br>📦 Coffre non payé depuis plus de 7 jours : on prend dans tes aliments juste le prix du coffre. Si tes aliments valent moins, tout est retiré.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div>${S.compte?"":`<div class="c"><b class="bad">🔐 Compte obligatoire pour payer</b><div class="m">Il protège ton coffre : tu le retrouves même si tu changes de téléphone.</div></div>`}<button id="payer" class="payer" data-a="pay">${S.compte?"Payer "+F(f.tot)+" (essai)":"Créer mon compte pour payer"}</button>`:"")},
+ const coord=S.cart.length?`<div class="c champ"><b>Tes informations</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}${S.compte?"":`<label>Choisis un code secret (6 chiffres) <input id="c_code" type="password" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(codeTape)}"></label><div class="m">🔐 Il protège ton coffre. Retiens-le. Si tu as déjà un compte, écris ton code.</div>`}<div class="m">Essai : aucun vrai argent. Ton nom, ton numéro et ton quartier sont envoyés au responsable de MmMm pour ta commande.</div></div>`:"";
+ return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">⏰ Délai d'un aliment dépassé : 7 jours pour payer ou retirer. Sinon 30 % de tous tes aliments sont retirés. Sans coffre, une partie de ces 30 % paie ton coffre.<br>📦 Coffre non payé depuis plus de 7 jours : on prend dans tes aliments juste le prix du coffre. Si tes aliments valent moins, tout est retiré.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div><button id="payer" class="payer" data-a="pay">${S.compte?"Payer "+F(f.tot)+" (essai)":"Créer mon compte et payer "+F(f.tot)}</button>`:"")},
 coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length)return "<h2>Mon coffre</h2><p>Tu n'as pas encore de coffre. Choisis un produit dans le Catalogue : le bon coffre est ajouté tout seul au paiement.</p>"+carteCompte();
  const ret=S.items.filter(i=>now()>i.du);return etapes(3)+"<h2>Mon coffre</h2>"+carteCompte()+(ret.length?`<div class="c"><b class="bad">📩 Message : délai dépassé</b><p>${ret.map(i=>prod(i.pid).n).join(", ")} : ${ret.some(i=>!fini(i))?"paie ou retire":"retire"} avant le <b>${date(Math.min(...ret.map(i=>i.du))+7*DAY)}</b>. Sinon <b>30 %</b> de tous tes aliments sont retirés.</p></div>`:"")+(ts.length===2?btn("renew2","","Payer les 2 coffres, 12 mois (−20 %) : "+F(["N","F"].reduce((a,t)=>a+(prixT(t)*.8+(used(t)?S.cof[t].plus:0)*S.cfg.plus)*12,0)),"payer"):"")+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
  return `<div class="c big"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><div class="${late(t)?"bad":"ok"}">${late(t)?"⚠️ En retard depuis le":"✅ Payé jusqu'au"} ${date(c.fin)}</div><div>${N2(used(t))} sur ${cap(t)} places prises</div><div><b>Il te reste ${nb(Math.max(0,cap(t)-used(t)))}</b></div><progress max="${cap(t)}" value="${used(t)}"></progress>
@@ -417,7 +436,7 @@ function clignote(){
  const on=s=>{const e=document.querySelector(s);if(e)e.classList.add("cli")};
  if(page==="catalogue"&&!S.choisi)return on("button.ou");
  if(page==="panier"){if(!facture().L.length)return on(S.voirRecu?"#nav button[data-go=recus]":"#nav button[data-go=catalogue]");const k=S.cart.length&&manque();return on(k?"#cl_"+k:"#payer")}
- if(S.cart.length)return on("#nav button[data-go=panier]");
+ if(S.cart.length)return on(page==="catalogue"?"button.versp":"#nav button[data-go=panier]");
  if(S.voirRecu)return on("#nav button[data-go=recus]");
  if(page==="catalogue")document.querySelectorAll("main [data-a=buy]").forEach(e=>e.classList.add("cli"))}
 function render(){pertes();save();
@@ -446,7 +465,7 @@ function ajoutPhoto(id,file){const u=URL.createObjectURL(file),im=new Image();
   const old=S.cfg.photo[id];S.cfg.photo[id]=c.toDataURL("image/jpeg",.7);
   try{localStorage.setItem("mm_v1",JSON.stringify(S));toast("Photo ajoutée ✅")}catch(e){if(old)S.cfg.photo[id]=old;else delete S.cfg.photo[id];toast("La photo ne peut pas être enregistrée.")}render()};
  im.onerror=()=>toast("Image non acceptée.");im.src=u}
-document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cl;if(k){S.client[k]=e.target.value.slice(0,60);save();clignote()}});
+document.addEventListener("input",e=>{if(e.target.id==="c_code")codeTape=e.target.value;const k=e.target.dataset&&e.target.dataset.cl;if(k){S.client[k]=e.target.value.slice(0,60);save();clignote()}});
 document.addEventListener("change",e=>{if(e.target.dataset.f){const f=e.target.files[0];if(f)ajoutPhoto(e.target.dataset.f,f);return}
 const c=e.target.dataset.c,n=e.target.dataset.n,tx=e.target.dataset.t;
  if(tx){const [a,id]=tx.split(".");S.cfg[a][id]=e.target.value.trim().slice(0,40);save()}
