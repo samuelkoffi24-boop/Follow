@@ -141,12 +141,12 @@ const NIV={commune:"Commune",ville:"Ville",pays:"Pays"};
 const AN=m=>m===12?.85:1;
 const DEF={tarif:7,coffre:{N:5850,F:8325},cp:{N:4100,F:5000},cg:{N:8400,F:12200},plus:1000,remise:0,seau:{poisec:2,poulet:3},
 photo:{},lim:{},px:{},loc:{},pays:{},region:{},pin:"",fam:{1:{sup:30,frais:30,mois:24},2:{sup:30,frais:7,mois:3},3:{sup:30,frais:10,mois:3},4:{sup:35,frais:0,mois:0},5:{sup:35,frais:15,mois:6}},hausse:{}};
-const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],achats:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],taille:{N:"M",F:"M"},rayon:"Viandes et poissons",agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
+const fresh=()=>({commune:"Cocody",days:0,cfg:JSON.parse(JSON.stringify(DEF)),niv:"commune",choisi:false,cart:[],achats:[],client:{nom:"",tel:"",quartier:""},cof:{},items:[],recus:[],msgs:[],attente:[],taille:{N:"M",F:"M"},rayon:"Viandes et poissons",agr:{N:0,F:0},mo:{N:0,F:0},ren:{N:1,F:1},n:1});
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem("mm_v1"));if(s&&s.cfg){S=Object.assign(fresh(),s);S.cfg=Object.assign(fresh().cfg,s.cfg);S.cfg.seau=Object.assign({},DEF.seau,s.cfg.seau);if(!(s.cfg.tarif>=5)){Object.assign(S.cfg,{coffre:{...DEF.coffre},plus:DEF.plus,remise:0,lim:{},fam:JSON.parse(JSON.stringify(DEF.fam)),tarif:5});S.items.forEach(x=>{if(!x.t)x.t=Date.now()+(S.days||0)*864e5})}if(!(s.cfg.tarif>=7))Object.assign(S.cfg,{coffre:{...DEF.coffre},cp:{...DEF.cp},cg:{...DEF.cg},tarif:7});S.cart=S.cart.filter(c=>c.niv!=="hors");S.items.forEach(x=>{if(x.niv==="hors")x.niv="pays"})}}catch(e){}
 const ecrire=()=>{try{localStorage.setItem("mm_v1",JSON.stringify(S))}catch(e){}};
 // compte client : ce qui est gardé en ligne
-const GARDE=["commune","niv","choisi","cart","achats","client","cof","items","recus","msgs","agr","mo","ren","taille","n","days"];
+const GARDE=["commune","niv","choisi","cart","achats","client","cof","items","recus","msgs","attente","agr","mo","ren","taille","n","days"];
 const copie=()=>JSON.stringify(GARDE.reduce((o,k)=>(o[k]=S[k],o),{}));
 let minuteur=null;
 const save=()=>{if(S.compte){const c=copie();if(c!==S.vu){S.vu=c;S.sale=true;clearTimeout(minuteur);minuteur=setTimeout(pousser,800)}}ecrire()};
@@ -241,7 +241,7 @@ async function inscrirePayer(){if(occupe)return;
    if(facile(code))throw{code:"auth/invalid-credential"};await a.signInWithEmailAndPassword(mail(tel),code);ancien=true}
   S.compte=tel;const v=(await monNoeud(db).get()).val();codeTape="";occupe=false;
   if(v){const panier=S.cart,client=S.client,niv=S.niv,com=S.commune;appliquer(v);S.cart=panier;S.client=client;S.niv=niv;S.commune=com;S.choisi=true;
-   go("panier");return toast("Te voilà connecté. Vérifie puis touche Payer.")}
+   go("panier");return toast("Te voilà connecté. Vérifie puis touche le bouton.")}
   S.vu="";S.sale=true;if(page!=="panier")return render();A.pay();render();pousser()
  }catch(x){S.compte=undefined;occupe=false;toast(messageErreur(x))}}
 async function entrer(nouveau){if(occupe)return;
@@ -320,18 +320,21 @@ pay(){for(const t of ["N","F"])if(late(t)&&S.cart.some(c=>type(prod(c.pid))===t)
  const f=facture();if(!f.L.length)return;
  const k=manque();if(k&&S.cart.length)return demander(k);
  if(!S.compte){inscrirePayer();return}
- for(const t in f.need){if(!S.cof[t])S.cof[t]={s:taille(t),plus:0,fin:addM(now(),f.need[t].m)};S.cof[t].plus+=f.need[t].extra}
- for(const c of S.cart){const p=prod(c.pid);S.items.push({k:S.n++,pid:c.pid,kg:c.kg,pu:c.pu,niv:c.niv,com:c.com,t:now(),du:echeance(p,now())});S.achats.push({pid:c.pid,q:c.kg,t:now()})}
- recu(f.L.map(l=>l[0]).join(" ; "),f.tot);noter("commande",f.L.map(l=>l[0]).join(" ; "),f.tot);S.cart=[];S.agr={N:0,F:0};S.mo={N:0,F:0};S.voirRecu=true;toast("Payé ✅ Regarde ton reçu.");go("coffre")},
-renew2(){let m=0,fin=[];for(const t of ["N","F"]){const c=S.cof[t];if(!used(t))c.plus=0;m+=(prixT(t)*.8+c.plus*S.cfg.plus)*12;c.fin=addM(c.fin,12);fin.push(TN[t]+" jusqu'au "+date(c.fin))}recu("Les 2 coffres : 12 mois (−20 %). "+fin.join(" ; "),m);toast("Les 2 coffres sont payés ✅")},
+ if(S.cart.length&&S.attente.some(a=>a.op.k==="achat"))return toast("Une commande attend déjà la confirmation.");
+ const cofs={};for(const t in f.need)cofs[t]={s:taille(t),m:f.need[t].m,extra:f.need[t].extra};
+ const id=demande(f.L.map(l=>l[0]+" = "+F(l[1])).join(" ; "),f.tot,{k:"achat",cofs,items:S.cart.map(c=>({...c}))});if(!id)return;
+ for(const c of S.cart)S.achats.push({pid:c.pid,q:c.kg,t:now(),ref:id});
+ S.cart=[];S.agr={N:0,F:0};S.mo={N:0,F:0};go("coffre")},
+renew2(){let m=0;for(const t of ["N","F"]){const c=S.cof[t];m+=(prixT(t)*.8+(used(t)?c.plus:0)*S.cfg.plus)*12}
+ if(demande("Les 2 coffres : 12 mois (−20 %)",m,{k:"renew",l:["N","F"].map(t=>({t,s:taille(t),m:12,vide:!used(t)}))}))render()},
 agr(t){S.agr[t]++;go("panier")},
-renew(t){const c=S.cof[t];if(!used(t))c.plus=0;
- const two=S.cof.N&&S.cof.F,m=((prixT(t)-(two?S.cfg.remise:0))*AN(S.ren[t])+c.plus*S.cfg.plus)*S.ren[t];
- c.fin=addM(c.fin,S.ren[t]);recu(TN[t]+" : "+S.ren[t]+" mois, payé jusqu'au "+date(c.fin),m);toast("Coffre payé ✅")},
+renew(t){const c=S.cof[t],plus=used(t)?c.plus:0;
+ const two=S.cof.N&&S.cof.F,m=((prixT(t)-(two?S.cfg.remise:0))*AN(S.ren[t])+plus*S.cfg.plus)*S.ren[t];
+ demande(TN[t]+" : "+S.ren[t]+" mois",m,{k:"renew",l:[{t,s:taille(t),m:S.ren[t],vide:!used(t)}]})},
 keep(k){const i=S.items.find(i=>i.k==k),p=prod(i.pid),r=regle(p);
  if(!r.frais||fini(i))return;
  if(late(type(p)))return toast("Paie d'abord ton coffre.");
- const m=i.pu*i.kg*r.frais/100;i.du=Math.min(addM(i.du,r.mois),maxi(p,i.t));recu("Conservation "+p.n+" jusqu'au "+date(i.du),m);toast("Frais payés ✅")},
+ demande("Conservation "+p.n+" ("+r.mois+" mois)",i.pu*i.kg*r.frais/100,{k:"keep",item:i.k})},
 out(k){const i=S.items.find(i=>i.k==k),q=parseFloat(document.getElementById("r_"+k).value.replace(",","."));retirer(i,q)},
 all(k){const i=S.items.find(i=>i.k==k);retirer(i,i.kg)},
 msg(){const t=document.getElementById("msg").value.trim();if(!t)return toast("Écris ton message.");
@@ -370,6 +373,31 @@ const jauge=t=>{const u=used(t)+S.cart.filter(c=>type(prod(c.pid))===t).reduce((
 const coffres=()=>"<h2>Les coffres</h2><p class=\"ok\">12 mois : 15 % de moins sur un coffre, 20 % sur les deux pris ensemble.</p>"+["N","F"].sort((a,b)=>S.cart.some(x=>type(prod(x.pid))===b)-S.cart.some(x=>type(prod(x.pid))===a)).map(t=>{const c=S.cof[t],req=S.cart.some(x=>type(prod(x.pid))===t);
  return `<div class="c"><div class="row"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><b>${F(prixT(t))}/mois</b></div>${c?`<div class="ok">✅ Tu l'as déjà, payé jusqu'au ${date(c.fin)}</div>`:(req?'<div class="bad">Obligatoire pour ton panier</div>':"")+`<div class="choix">${["P","M","G"].map(z=>`<button data-a="taille" data-v="${t}:${z}" aria-pressed="${taille(t)===z}">${TAILLE[z]}<br><small>${BASE[t][z]} places<br>${F(prixT(t,z))}</small></button>`).join("")}</div>`+moisSel("mo",t,S.mo[t]||(req?1:0),!req)}${req?jauge(t):""}</div>`}).join("")+(S.cfg.remise?`<p class="m">Avec les 2 coffres : ${F(S.cfg.remise)} de moins par mois sur chaque nouveau coffre ou renouvellement.</p>`:"");
 const carteCompte=()=>S.compte?"":`<div class="c"><b>🔐 Compte obligatoire</b><div class="m">Crée un compte pour le retrouver, même si tu changes de téléphone.</div><button data-go="compte">Créer mon compte</button></div>`;
+// paiements : rien n'est donné avant la confirmation du responsable
+const cleOp=o=>o.k==="renew"?"renew"+o.l.map(x=>x.t).join(""):o.k==="keep"?"keep"+o.item:o.k;
+function demande(txt,m,op){if(!S.compte){toast("Crée d'abord ton compte.");go("compte");return}
+ if(S.attente.some(a=>cleOp(a.op)===cleOp(op))){toast("Déjà en attente de confirmation.");return}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ S.attente.push({id,txt:txt.slice(0,900),m:Math.round(m),op,t:Date.now()});toast("Demande envoyée ⏳");setTimeout(suivre,300);return id}
+function appliquerOp(a){const o=a.op,t0=now();
+ if(o.k==="achat"){for(const t in o.cofs){const x=o.cofs[t];if(!S.cof[t])S.cof[t]={s:x.s,plus:0,fin:addM(t0,x.m)};S.cof[t].plus+=x.extra}
+  for(const c of o.items){const p=prod(c.pid);if(p)S.items.push({k:S.n++,pid:c.pid,kg:c.kg,pu:c.pu,niv:c.niv,com:c.com,t:t0,du:echeance(p,t0)})}}
+ if(o.k==="renew")for(const x of o.l){let c=S.cof[x.t];if(!c)c=S.cof[x.t]={s:x.s,plus:0,fin:t0};if(x.vide&&!used(x.t))c.plus=0;c.fin=addM(c.fin,x.m)}
+ if(o.k==="keep"){const i=S.items.find(i=>i.k===o.item);if(i){const p=prod(i.pid);i.du=Math.min(addM(i.du,regle(p).mois),maxi(p,i.t))}}
+ recu(a.txt,a.m)}
+let suivi=false;
+async function suivre(){if(suivi||!S.compte||!S.attente.length)return;suivi=true;
+ try{const db=await enLigne(),u=firebase.auth().currentUser;if(u&&u.email===mail(S.compte)){
+  for(const a of S.attente.slice()){
+   if(!a.envoye){try{await db.ref("mm/demandes/"+a.id).set({uid:u.uid,tel:S.compte,nom:S.client.nom.slice(0,60),quartier:S.client.quartier.slice(0,60),txt:a.txt,m:a.m,t:a.t});a.envoye=true;save();toast("Envoyé au responsable ✅")}catch(e){continue}}
+   const v=(await db.ref("mm/reponses/"+u.uid+"/"+a.id).get()).val();if(!v||!S.attente.includes(a))continue;
+   S.attente=S.attente.filter(x=>x!==a);
+   if(v.ok){appliquerOp(a);toast("Paiement confirmé ✅")}else{S.achats=S.achats.filter(x=>x.ref!==a.id);recu("Demande refusée : "+a.txt,0);toast("Demande refusée.")}
+   render()}}}catch(e){}
+ suivi=false}
+setTimeout(suivre,3000);setInterval(()=>{if(!document.hidden)suivre()},20000);addEventListener("online",suivre);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)suivre()});
+const carteAttente=()=>S.attente.map(a=>`<div class="c"><b>⏳ En attente de confirmation</b><div class="m">${esc(a.txt)}</div><div><b>${F(a.m)}</b></div><div class="m">Ton coffre sera rempli dès que le responsable aura vérifié le paiement. Essai : ne paie rien.</div></div>`).join("");
 const V={
 compte(){if(S.compte)return `<h2>Mon compte</h2><div class="c"><p>📱 ${esc(S.compte)}</p><p class="${S.sale||etatCompte==="reco"?"bad":"ok"}">${etatCompte==="reco"?"⚠️ Reconnecte-toi : déconnecte-toi puis entre ton code.":S.sale?"⏳ Sauvegarde en attente":"✅ Ton coffre est sauvegardé"}</p>${btn("quitter","","Me déconnecter")}</div>`;
  return `<h2>Mon compte</h2><p><b>Un compte est obligatoire pour prendre un coffre et payer.</b></p><div class="c champ"><label>Ton numéro (10 chiffres) <input id="c_tel" type="tel" inputmode="numeric" autocomplete="tel" maxlength="20" value="${esc(S.client.tel)}"></label><label>Code secret (6 chiffres) <input id="c_code" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label>${btn("creer","","Créer mon compte","p")}${btn("connecter","","J'ai déjà un compte","p")}<p class="m">Retiens bien ton code. Ne le donne à personne. Ton numéro, ton nom et le contenu de ton coffre sont gardés en ligne.</p></div>`},
@@ -380,9 +408,9 @@ catalogue(){const v=VILLES.includes(S.commune)||!S.commune?VILLES:[S.commune,...
 panier(){const f=facture();
  const art=S.cart.length||S.agr.N||S.agr.F?`<div class="c">${S.cart.map(c=>`<div class="row"><span>${prod(c.pid).n} : ${Q(prod(c.pid),c.kg)}</span>${btn("del",c.k,"Retirer")}</div>`).join("")}${S.agr.N||S.agr.F?`<div class="row"><span>Places en plus demandées</span>${btn("delagr","","Annuler")}</div>`:""}</div>`:"<p>Aucun produit dans le panier.</p>";
  const coord=S.cart.length?`<div class="c champ"><b>Tes informations</b>${Object.keys(CL).map(k=>`<label>${CL[k]} <input id="cl_${k}" data-cl="${k}" maxlength="60" value="${esc(S.client[k])}" ${k==="tel"?'type="tel" autocomplete="tel"':k==="nom"?'autocomplete="name"':""}></label>`).join("")}${S.compte?"":`<label>Choisis un code secret (6 chiffres) <input id="c_code" type="password" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(codeTape)}"></label><div class="m">🔐 Il protège ton coffre. Retiens-le. Si tu as déjà un compte, écris ton code.</div>`}<div class="m">Essai : aucun vrai argent. Ton nom, ton numéro et ton quartier sont envoyés au responsable de MmMm pour ta commande.</div></div>`:"";
- return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">⏰ Délai d'un aliment dépassé : 7 jours pour payer ou retirer. Sinon 30 % de tous tes aliments sont retirés. Sans coffre, une partie de ces 30 % paie ton coffre.<br>📦 Coffre non payé depuis plus de 7 jours : on prend dans tes aliments juste le prix du coffre. Si tes aliments valent moins, tout est retiré.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div><button id="payer" class="payer" data-a="pay">${S.compte?"Payer "+F(f.tot)+" (essai)":"Créer mon compte et payer "+F(f.tot)}</button>`:"")},
-coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length)return "<h2>Mon coffre</h2><p>Tu n'as pas encore de coffre. Choisis un produit dans le Catalogue : le bon coffre est ajouté tout seul au paiement.</p>"+carteCompte();
- const ret=S.items.filter(i=>now()>i.du);return etapes(3)+"<h2>Mon coffre</h2>"+carteCompte()+(ret.length?`<div class="c"><b class="bad">📩 Message : délai dépassé</b><p>${ret.map(i=>prod(i.pid).n).join(", ")} : ${ret.some(i=>!fini(i))?"paie ou retire":"retire"} avant le <b>${date(Math.min(...ret.map(i=>i.du))+7*DAY)}</b>. Sinon <b>30 %</b> de tous tes aliments sont retirés.</p></div>`:"")+(ts.length===2?btn("renew2","","Payer les 2 coffres, 12 mois (−20 %) : "+F(["N","F"].reduce((a,t)=>a+(prixT(t)*.8+(used(t)?S.cof[t].plus:0)*S.cfg.plus)*12,0)),"payer"):"")+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
+ return etapes(2)+"<h2>Mon panier</h2>"+art+coffres()+coord+(f.L.length?`<div class="c"><b>À payer</b>${f.L.map(l=>`<div class="row"><span>${l[0]}</span><b>${F(l[1])}</b></div>`).join("")}<hr><div class="row"><b>Total</b><b>${F(f.tot)}</b></div></div><div class="c"><b>Avant de payer</b><div class="m">⏰ Délai d'un aliment dépassé : 7 jours pour payer ou retirer. Sinon 30 % de tous tes aliments sont retirés. Sans coffre, une partie de ces 30 % paie ton coffre.<br>📦 Coffre non payé depuis plus de 7 jours : on prend dans tes aliments juste le prix du coffre. Si tes aliments valent moins, tout est retiré.<br>💰 Des frais peuvent s'ajouter plus tard (garder longtemps, ou tout reprendre).<br>🚚 Livraison : prix pas encore fixé.</div><button data-go="regles">Voir les règles</button></div><button id="payer" class="payer" data-a="pay">${S.compte?"Demander "+F(f.tot)+" (essai)":"Créer mon compte et demander "+F(f.tot)}</button>`:"")},
+coffre(){const ts=["N","F"].filter(t=>S.cof[t]);if(!ts.length&&S.attente.length)return "<h2>Mon coffre</h2>"+carteAttente();if(!ts.length)return "<h2>Mon coffre</h2><p>Tu n'as pas encore de coffre. Choisis un produit dans le Catalogue : le bon coffre est ajouté tout seul au paiement.</p>"+carteCompte()+carteAttente();
+ const ret=S.items.filter(i=>now()>i.du);return etapes(3)+"<h2>Mon coffre</h2>"+carteCompte()+carteAttente()+(ret.length?`<div class="c"><b class="bad">📩 Message : délai dépassé</b><p>${ret.map(i=>prod(i.pid).n).join(", ")} : ${ret.some(i=>!fini(i))?"paie ou retire":"retire"} avant le <b>${date(Math.min(...ret.map(i=>i.du))+7*DAY)}</b>. Sinon <b>30 %</b> de tous tes aliments sont retirés.</p></div>`:"")+(ts.length===2?btn("renew2","","Payer les 2 coffres, 12 mois (−20 %) : "+F(["N","F"].reduce((a,t)=>a+(prixT(t)*.8+(used(t)?S.cof[t].plus:0)*S.cfg.plus)*12,0)),"payer"):"")+ts.map(t=>{const c=S.cof[t],l=S.items.filter(i=>type(prod(i.pid))===t);
  return `<div class="c big"><b>${t==="N"?"📦":"❄️"} ${TN[t]}</b><div class="${late(t)?"bad":"ok"}">${late(t)?"⚠️ En retard depuis le":"✅ Payé jusqu'au"} ${date(c.fin)}</div><div>${N2(used(t))} sur ${cap(t)} places prises</div><div><b>Il te reste ${nb(Math.max(0,cap(t)-used(t)))}</b></div><progress max="${cap(t)}" value="${used(t)}"></progress>
  ${moisSel("ren",t,S.ren[t])}<div class="row">${btn("renew",t,"Payer le coffre")}${btn("agr",t,"+10 places (1 000 F/mois)")}</div></div>`+l.map(i=>{const p=prod(i.pid),r=regle(p),g=gratuit(p),plus=Math.max(0,i.kg-g),stop=fini(i),passe=now()>i.du,urgent=passe||(stop&&i.du-now()<7*DAY);
  return `<div class="c"><details id="d_${i.k}"><summary><b>${p.e} ${p.n} : ${Q(p,i.kg)}</b> <span class="${urgent?"bad":"ok"}">${passe?"📩 Délai dépassé":urgent?"⚠️ À retirer vite":"🟢 Retrait possible"}</span></summary>

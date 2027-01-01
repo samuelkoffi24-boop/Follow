@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>MmMm, confirmer</title>
+<style>body{margin:0 auto;max-width:600px;padding:14px;font:18px/1.45 system-ui,sans-serif;background:#f7f6fb;color:#1d1b2b}h1{font-size:22px}input,button{font:inherit;box-sizing:border-box;width:100%;padding:13px;border-radius:12px;border:1px solid #ccc;margin:6px 0}button{background:#5b2bbf;color:#fff;font-weight:700;border:0}button.non{background:#b3261e}.c{background:#fff;border:1px solid #dedbe9;border-radius:14px;padding:12px;margin:10px 0;overflow-wrap:anywhere}</style></head>
+<body><h1>MmMm : confirmer les paiements</h1><div id="z">Chargement…</div>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
+<script>
+const FB={apiKey:"AIzaSyCfivo57rCLsmTDXTtEbKOpGPR_Y7TTr10",authDomain:"mmmm-631e3.firebaseapp.com",databaseURL:"https://mmmm-631e3-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mmmm-631e3",appId:"1:1089490453774:web:78ff31dde62889e923035f"};
+const app=firebase.initializeApp(FB,"admin"),auth=app.auth(),db=app.database(),z=document.getElementById("z");
+const el=(tag,txt,cls,par)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;(par||z).appendChild(e);return e};
+const F=n=>Math.round(+n||0).toLocaleString("fr-FR")+" FCFA",quand=t=>new Date(t).toLocaleString("fr-FR");
+function connexion(msg){z.textContent="";el("p","Entre avec ton numéro et ton code MmMm.");const n=el("input");n.type="tel";n.placeholder="Ton numéro (10 chiffres)";const c=el("input");c.type="password";c.inputMode="numeric";c.placeholder="Code secret";const b=el("button","Entrer");const m=el("p",msg||"");
+ b.onclick=()=>auth.signInWithEmailAndPassword(n.value.replace(/\D/g,"").slice(-10)+"@mmmm-631e3.firebaseapp.com",c.value.trim()).catch(()=>m.textContent="Numéro ou code faux.")}
+let vues={};
+async function liste(){const u=auth.currentUser;if(!u)return;let d,r,cm;
+ try{d=(await db.ref("mm/demandes").get()).val()||{};r=(await db.ref("mm/reponses").get()).val()||{};cm=(await db.ref("mm/commandes").get()).val()||{}}
+ catch(e){z.textContent="";el("p","Cette page n'est pas encore autorisée.");el("p","Envoie cet identifiant à Claude (ce n'est pas un mot de passe) :");el("div",u.uid,"c");sortie();return}
+ z.textContent="";const tout=Object.entries(d).map(([id,x])=>({id,...x,rep:(r[x.uid]||{})[id]})).sort((a,b)=>b.t-a.t);
+ el("button","🔄 Actualiser").onclick=liste;
+ const att=tout.filter(x=>!x.rep);el("h2","À confirmer ("+att.length+")");
+ if(!att.length)el("p","Rien à confirmer.");
+ att.forEach(x=>{const c=el("div",null,"c");el("b",(x.nom||"?")+" · "+x.tel,null,c);el("div",x.quartier+" · "+quand(x.t),null,c);el("p",x.txt,null,c);el("h2",F(x.m),null,c);
+  [["✅ Argent reçu : confirmer",true,""],["Refuser",false,"non"]].forEach(([t,ok,cls])=>{const b=el("button",t,cls,c);let sur=false;b.onclick=async()=>{if(!sur){sur=true;b.textContent="Touche encore pour être sûr";return}b.disabled=true;try{await db.ref("mm/reponses/"+x.uid+"/"+x.id).set({ok,t:Date.now()});liste()}catch(e){b.disabled=false;b.textContent="Échec. Réessaie."}}})});
+ el("h2","Vérifier un client (avant un retrait)");const q=el("input");q.type="tel";q.placeholder="Son numéro";const bt=el("button","Voir");const res=el("div");
+ bt.onclick=()=>{res.textContent="";const t=q.value.replace(/\D/g,"").slice(-10);if(t.length<10)return;
+  const l=tout.filter(x=>x.tel===t&&x.rep&&x.rep.ok).map(x=>[x.t,"✅ Payé "+F(x.m)+" : "+x.txt]).concat(Object.values(cm).filter(x=>x.type==="retrait"&&String(x.tel).replace(/\D/g,"").slice(-10)===t).map(x=>[x.t,"📦 "+x.txt])).sort((a,b)=>b[0]-a[0]);
+  if(!l.length)el("p","Aucun paiement confirmé pour ce numéro.",null,res);l.forEach(([d,x])=>el("div",quand(d)+" — "+x,"c",res))};
+ const ret=Object.values(cm).filter(x=>x.type!=="commande").sort((a,b)=>b.t-a.t).slice(0,20);el("h2","Retraits et messages");ret.forEach(x=>el("div",quand(x.t)+" · "+(x.nom||"")+" "+(x.tel||"")+" — "+x.txt,"c"));
+ sortie()}
+function sortie(){el("button","Me déconnecter").onclick=()=>auth.signOut()}
+auth.onAuthStateChanged(u=>u?liste():connexion());
+</script></body></html>
